@@ -13,7 +13,10 @@ def main():
     parser.add_argument("--task", choices=["SlideDishwasherRack", "RecycleBottlesByType"], required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=[200, 201])
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--obj-registries", nargs="+", choices=["lightwheel", "objaverse", "aigen"], default=None,
+                        help="Asset distribution: sorting defaults to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
+    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "RecycleBottlesByType" else ["lightwheel"])
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     os.chdir(ROOT/'robocasa')
@@ -28,7 +31,7 @@ def main():
     observation = task_observation(args.task, "task_ground_truth")
     diagnostics = task_diagnostics(args.task)
     reward = make_reward(args.task)
-    env = RoboCasaEnv(task=args.task, episode_length=TASK_HORIZONS[args.task])
+    env = RoboCasaEnv(task=args.task, episode_length=TASK_HORIZONS[args.task], obj_registries=tuple(args.obj_registries))
     episodes = []
     try:
         for seed in args.seeds:
@@ -52,7 +55,7 @@ def main():
                     break
             episodes.append({"seed": seed, "initial_native_success": initial_native_success,
                              "initial_diagnostics": initial, "final_diagnostics": diagnostics(env), "steps": checks})
-        report = {"task": args.task, "kind": "integration_only_zero_actions", "horizon": TASK_HORIZONS[args.task],
+        report = {"task": args.task, "obj_registries": args.obj_registries, "kind": "integration_only_zero_actions", "horizon": TASK_HORIZONS[args.task],
                   "object_schema": observation.schema, "residual_observation_dim": 29 + observation.size,
                   "episodes": episodes}
         (args.output/'report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')

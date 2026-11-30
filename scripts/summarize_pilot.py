@@ -21,6 +21,8 @@ def main():
         'paired-outcomes.json': '20261124-paired/paired_outcomes.json',
         'paired-outcomes.csv': '20261124-paired/paired_outcomes.csv',
     }
+    sources['learning-curves.png'] = '20261124-nominal-pilot-s0/learning_curves.png'
+    sources['final-error-comparison.png'] = '20261124-paired/final_error_comparison.png'
     for target, source in sources.items():
         shutil.copyfile(runs/source, output/target)
     # Keep compact episode evidence; full per-field model fingerprints stay in runs.
@@ -70,6 +72,7 @@ Positive-progress counts use a small numerical threshold and can include drift.
 
 '''
     content += f"Observed training: **{train['training_successes']}/{train['episodes']} completed episodes succeeded**, with **{train['optimizer_updates']} optimizer updates** in {train['elapsed_s']:.1f} seconds. SmolVLA's frozen weights were checked after training. Training episodes include exploration and are not held-out evidence.\n\n"
+    content += 'All training successes came from initialization seed 201; the other three initialization seeds had none.\n\n'
     content += '''## Held-out nominal comparison
 
 The final checkpoint and frozen baseline use simulator seeds 100 and 101,

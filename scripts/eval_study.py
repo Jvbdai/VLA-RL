@@ -84,6 +84,8 @@ def main():
     parser.add_argument("--observation-mode", choices=["proprio", "fridge_ground_truth", "task_ground_truth"], default=None)
     parser.add_argument("--save-video", action="store_true", help="Save 3-camera rollout videos")
     parser.add_argument("--output", type=Path, default=ROOT / "runs" / "eval-study")
+    parser.add_argument("--obj-registries", nargs="+", choices=["lightwheel", "objaverse", "aigen"], default=None,
+                        help="Asset distribution: sorting defaults to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
     from vla_rl.task_interfaces import TASK_HORIZONS, task_observation, task_diagnostics
     args.horizon = args.horizon if args.horizon is not None else TASK_HORIZONS.get(args.task, 900)
@@ -117,6 +119,10 @@ def main():
                 parser.error("Instruction differs from the trained checkpoint contract")
             if args.checkpoint and str(Path(args.checkpoint).resolve()) != str(Path(contract["checkpoint"]).resolve()):
                 parser.error("VLA checkpoint differs from training")
+            trained_registries = contract.get("obj_registries", ["lightwheel"])
+            if args.obj_registries is not None and args.obj_registries != trained_registries:
+                parser.error("Object registries differ from the trained checkpoint contract")
+            args.obj_registries = trained_registries
             args.checkpoint = contract["checkpoint"]
             for arg in ("scale", "observation_mode"):
                 value = getattr(args, arg)
@@ -125,6 +131,7 @@ def main():
                 setattr(args, arg, contract[arg])
         elif args.scale is None or args.observation_mode is None:
             parser.error("Legacy checkpoint: explicitly supply --scale and --observation-mode proprio")
+    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "RecycleBottlesByType" else ["lightwheel"])
     args.scale = 0.1 if args.scale is None else args.scale
     args.observation_mode = args.observation_mode or ("task_ground_truth" if args.task in ("SlideDishwasherRack", "RecycleBottlesByType") else "fridge_ground_truth")
     if args.repeats < 1 or min(args.seeds + args.policy_seeds) < 0:
@@ -161,7 +168,7 @@ def main():
         def reset(self, *, seed=None, **kwargs):
             return seeded_reset(super().reset, 0 if seed is None else seed, **kwargs)
 
-    base_env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon)
+    base_env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon, obj_registries=tuple(args.obj_registries))
     env = (
         PerturbationWrapper(base_env, custom_spec or PRESETS[args.perturbation])
         if args.perturbation != "nominal"
@@ -287,6 +294,7 @@ def main():
 
         summary = {
             "task": args.task,
+            "obj_registries": args.obj_registries,
             "perturbation": args.perturbation,
             "method": args.method,
             "horizon": args.horizon, "scale": args.scale,

@@ -54,7 +54,10 @@ def main():
         default="nominal",
     )
 
+    parser.add_argument("--obj-registries", nargs="+", choices=["lightwheel", "objaverse", "aigen"], default=None,
+                        help="Asset distribution: sorting defaults to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
+    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "RecycleBottlesByType" else ["lightwheel"])
     from vla_rl.task_interfaces import TASK_HORIZONS, task_observation, task_diagnostics
     args.horizon = args.horizon if args.horizon is not None else TASK_HORIZONS.get(args.task, 900)
     if args.task in ("SlideDishwasherRack", "RecycleBottlesByType") and args.perturbation != "nominal":
@@ -113,7 +116,7 @@ def main():
             effective_seed = schedule.next() if args.mode == "train" else (args.seed if seed is None else seed)
             return seeded_reset(super().reset, effective_seed, **kwargs)
 
-    env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon)
+    env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon, obj_registries=tuple(args.obj_registries))
     if args.perturbation != "nominal":
         env = PerturbationWrapper(env, PRESETS[args.perturbation])
     try:

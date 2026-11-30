@@ -1,0 +1,74 @@
+{
+  "interpretation": "Descriptive matched outcomes, not causal effects; compare repeated baseline variability.",
+  "base_report": "runs\\20261124-base-heldout\\eval_report.json",
+  "residual_report": "runs\\20261124-nominal-heldout\\eval_report.json",
+  "counts": {
+    "both_fail": 4,
+    "both_succeed": 0,
+    "rescue_outcome": 0,
+    "harm_outcome": 0,
+    "unmatched": 0
+  },
+  "pairs": [
+    {
+      "seed": 100,
+      "policy_seed": 0,
+      "repeat": 0,
+      "matched_initial_conditions": true,
+      "mismatched_numeric_fields": [],
+      "exact_initial_cameras": true,
+      "outcome": "both_fail",
+      "base_success": false,
+      "residual_success": false,
+      "base_final_error": 0.7907655416118564,
+      "residual_final_error": 0.9700555896598717,
+      "base_completion_steps": null,
+      "residual_completion_steps": null
+    },
+    {
+      "seed": 100,
+      "policy_seed": 0,
+      "repeat": 1,
+      "matched_initial_conditions": true,
+      "mismatched_numeric_fields": [],
+      "exact_initial_cameras": true,
+      "outcome": "both_fail",
+      "base_success": false,
+      "residual_success": false,
+      "base_final_error": 0.7939192379689888,
+      "residual_final_error": 0.8886340498109091,
+      "base_completion_steps": null,
+      "residual_completion_steps": null
+    },
+    {
+      "seed": 101,
+      "policy_seed": 0,
+      "repeat": 0,
+      "matched_initial_conditions": true,
+      "mismatched_numeric_fields": [],
+      "exact_initial_cameras": false,
+      "outcome": "both_fail",
+      "base_success": false,
+      "residual_success": false,
+      "base_final_error": 0.9629382474776382,
+      "residual_final_error": 0.09030792992609406,
+      "base_completion_steps": null,
+      "residual_completion_steps": null
+    },
+    {
+      "seed": 101,
+      "policy_seed": 0,
+      "repeat": 1,
+      "matched_initial_conditions": true,
+      "mismatched_numeric_fields": [],
+      "exact_initial_cameras": false,
+      "outcome": "both_fail",
+      "base_success": false,
+      "residual_success": false,
+      "base_final_error": 0.9629382474776382,
+      "residual_final_error": 0.11981154738749901,
+      "base_completion_steps": null,
+      "residual_completion_steps": null
+    }
+  ]
+}

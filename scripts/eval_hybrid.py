@@ -28,6 +28,7 @@ def _compare_eval_reports(baseline: Path, candidate: Path) -> None:
             return 1.0
         return min(1.0, 2.0 * sum(math.comb(n, i) for i in range(min(fixed, broke) + 1)) * 0.5**n)
 
+    print("Exploratory guided-policy comparison only: seed equality does not verify numeric initial states or matched study contracts.")
     a, b = load(baseline), load(candidate)
     if a.keys() != b.keys():
         raise SystemExit("The two reports cover different kitchen/policy seeds; rerun with identical --seeds and --policy-seeds")
@@ -111,7 +112,6 @@ def main():
             horizon=args.horizon,
             object_observation=task_observation("CloseFridge", obs_mode),
             diagnostics=task_diagnostics("CloseFridge"),
-            terminate_on_success=True,
         )
 
         episodes = []
@@ -182,6 +182,13 @@ def main():
                     )
 
         report = {
+            "method": "guided_residual_bc_awr",
+            "study_role": "auxiliary; excluded from main TD3 comparison",
+            "checkpoint": str(args.checkpoint),
+            "task": "CloseFridge", "horizon": args.horizon,
+            "perturbation": args.perturbation,
+            "approach_bias_y": args.approach_bias_y,
+            "training_metadata": meta.get("metadata", {}),
             "model_path": str(args.model_path),
             "scale": scale,
             "observation_mode": obs_mode,

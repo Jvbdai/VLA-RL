@@ -12,6 +12,28 @@ TD3, and SmolVLA plus physics-randomized residual TD3. The contribution must be
 a measured experimental finding. Combining these existing methods or measuring
 harmful corrections is not itself a novelty claim.
 
+## Team handoff — 2026-11-30
+
+The BC/HG-DAgger/AWR update is an **auxiliary human-guided residual method**.
+It preserves frozen SmolVLA but changes how corrections are learned; its committed
+checkpoint uses scale 0.5 and human intervention data. The main research comparison
+remains nominal versus physics-randomized **TD3 at scale 0.1**, with frozen-VLA
+controls. Guided results must remain separate. The three guided scripts now use
+the existing residual wrapper's native-success termination correctly.
+
+Rack sliding and bottle sorting have team setup and baseline/train/evaluation
+commands in [the task handoff](docs/team-environments.md), including the method
+review. Sorting's empty-category reset failure is fixed by explicitly selecting
+Objaverse bottle assets. Registry choices are recorded and checked as part of
+the experiment contract. Both tasks retain native success and task-specific
+features/rewards; new-task physics randomization is still disabled. Both task
+audits and four-step frozen-policy rollouts passed locally; the suite passes
+42 tests. These checks establish integration, not competence.
+
+The completed CloseFridge held-out pilot had **0/4 baseline and 0/4 residual
+successes**, despite partial progress on one initialization. See the
+[pilot report](docs/pilot-2026-11-24.md). This does not establish residual efficacy.
+
 ## What runs today
 
 - **Pretrained policy:** `lerobot/smolvla_robocasa`, kept frozen during TD3 training.
@@ -74,8 +96,9 @@ trajectories. XML hash differences can also reflect serialization changes, so
 inspect numeric model arrays before attributing a mismatch to physical state.
 
 Compact [audit reports](docs/results/2026-11-23) are versioned for this handoff.
-Full `runs/` outputs, videos, model weights, and downloaded assets remain local
-and ignored by Git. Their original locations appear in the reports.
+Full audit `runs/` outputs, videos, model weights, and downloaded assets remain
+local and ignored by Git, except the BC checkpoint explicitly tracked in the
+subsequent guided-policy update. Their original locations appear in the reports.
 
 ## Quick start
 

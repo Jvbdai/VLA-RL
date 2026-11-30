@@ -1,0 +1,5 @@
+seed,policy_seed,repeat,matched_initial_conditions,mismatched_numeric_fields,exact_initial_cameras,outcome,base_success,residual_success,base_final_error,residual_final_error,base_completion_steps,residual_completion_steps
+100,0,0,True,[],True,both_fail,False,False,0.7907655416118564,0.9700555896598717,,
+100,0,1,True,[],True,both_fail,False,False,0.7939192379689888,0.8886340498109091,,
+101,0,0,True,[],False,both_fail,False,False,0.9629382474776382,0.09030792992609406,,
+101,0,1,True,[],False,both_fail,False,False,0.9629382474776382,0.11981154738749901,,
