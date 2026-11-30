@@ -209,6 +209,7 @@ def main():
         horizon=args.horizon,
         object_observation=task_observation("CloseFridge", args.observation_mode),
         diagnostics=task_diagnostics("CloseFridge"),
+        terminate_on_success=True,
     )
 
     existing = sorted(args.output.glob("ep_*.npz"))

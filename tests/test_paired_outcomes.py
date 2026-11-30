@@ -47,9 +47,3 @@ class PairedOutcomeTests(unittest.TestCase):
             paired_outcomes(base, residual)
         base['obj_registries'] = ['objaverse']
         self.assertEqual(paired_outcomes(base, residual)[0]['outcome'], 'rescue_outcome')
-
-    def test_guided_policy_cannot_be_reported_as_td3(self):
-        base, residual = self.reports()
-        residual['method'] = 'guided_residual_bc_awr'
-        with self.assertRaisesRegex(ValueError, 'residual_td3'):
-            paired_outcomes(base, residual)

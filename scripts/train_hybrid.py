@@ -357,6 +357,7 @@ def main():
                 horizon=args.horizon,
                 object_observation=task_observation("CloseFridge", obs_mode),
                 diagnostics=task_diagnostics("CloseFridge"),
+                terminate_on_success=True,
             )
 
             obs_dim = int(wrapped.observation_space.shape[0])

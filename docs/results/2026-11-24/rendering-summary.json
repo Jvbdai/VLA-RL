@@ -1,7 +1,0 @@
-{
-  "steps": 60,
-  "exact_qpos_qvel": true,
-  "numeric_models_equal": true,
-  "max_same_context_pixel_difference": 1,
-  "max_between_reset_pixel_difference": 1
-}

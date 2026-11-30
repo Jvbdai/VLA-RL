@@ -65,23 +65,6 @@ def main():
     with (args.output/"paired_outcomes.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(pairs[0]))
         writer.writeheader(); writer.writerows(pairs)
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    import numpy as np
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    x = np.arange(len(pairs))
-    ax.scatter(x - .08, [p["base_final_error"] for p in pairs], label="Frozen SmolVLA", s=50)
-    ax.scatter(x + .08, [p["residual_final_error"] for p in pairs], label="Residual TD3", s=50)
-    ax.set_xticks(x, [f"sim {p['seed']}\nrepeat {p['repeat']}" for p in pairs])
-    ax.set_ylabel("Final task error (task-specific units; lower is better)")
-    ax.set_title(f"{base['task']}: descriptive matched outcomes")
-    ax.set_ylim(bottom=0)
-    ax.legend()
-    ax.grid(axis="y", alpha=.2)
-    fig.tight_layout()
-    fig.savefig(args.output/"final_error_comparison.png", dpi=150)
-    plt.close(fig)
     print(json.dumps(counts, indent=2))
 
 if __name__ == "__main__":
