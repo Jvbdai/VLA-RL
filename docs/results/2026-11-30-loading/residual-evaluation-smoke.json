@@ -1,0 +1,81 @@
+{
+  "task": "LoadDishwasher",
+  "obj_registries": [
+    "objaverse"
+  ],
+  "perturbation": "nominal",
+  "method": "residual_td3",
+  "horizon": 8,
+  "scale": 0.1,
+  "observation_mode": "task_ground_truth",
+  "checkpoint": "C:\\Users\\Joshua\\.cache\\huggingface\\hub\\models--lerobot--smolvla_robocasa\\snapshots\\f7af588d11e30b0069f200792fb285904b74c80b",
+  "instruction_override": null,
+  "policy_seeds": [
+    0
+  ],
+  "repeats": 1,
+  "failures": 1,
+  "training_seeds": [
+    200,
+    201
+  ],
+  "learner_seed": 0,
+  "model_path": "C:\\Users\\Joshua\\PycharmProjects\\VLA-RL\\runs\\20261130-loading-td3-smoke\\td3.zip",
+  "num_episodes": 1,
+  "success_rate": 0.0,
+  "mean_reward": 0.0,
+  "mean_progress": 0.0,
+  "mean_steps": 8.0,
+  "wall_time_s": 22.36,
+  "episodes": [
+    {
+      "seed": 201,
+      "policy_seed": 0,
+      "repeat": 0,
+      "initial_state_sha256": "f55cbab8fe92bafd97cd7d04e246e4701debbfb09873f319c073ff83a36b1e88",
+      "initial_model_sha256": "869b7241261534c9cde5b1b587b2cb504a6e1d2cf132b6e283609177344ae0f5",
+      "initial_camera_sha256": {
+        "robot0_agentview_left": "c78a90a28dd52765cf51d0dd9b16cce789f2767bc64ad3c5bb278288dcfb2325",
+        "robot0_eye_in_hand": "281f8c816a6aae632323a7c13f3ccbe91bae0f5c95597add2a85455b1827bade",
+        "robot0_agentview_right": "97a48a2ef44d67dae03ced490abab1a36b29ba2cd4b2f85d50cea8dedacb2662"
+      },
+      "instruction": "LoadDishwasher",
+      "wall_time_s": 22.361862599999995,
+      "completion_steps": null,
+      "success": false,
+      "steps": 8,
+      "total_reward": 0.0,
+      "total_progress": 0.0,
+      "initial_openness": null,
+      "final_openness": null,
+      "final_task_error": 1.0245696267082873,
+      "terminated": false,
+      "truncated": true,
+      "perturbation_parameters": null,
+      "video": "C:\\Users\\Joshua\\PycharmProjects\\VLA-RL\\runs\\20261130-loading-residual-smoke\\videos\\LoadDishwasher_residual_td3_nominal_seed201_policy0_repeat0.mp4",
+      "diagnostics": {
+        "dish_rack_contacts": {
+          "dish0": false,
+          "dish1": false
+        },
+        "dish_to_rack_origin_m": {
+          "dish0": 0.5441207064639981,
+          "dish1": 0.5048273871091724
+        },
+        "rack_position_fraction": 0.999991373450537,
+        "dishwasher_door_openness": 1.0003823196868085,
+        "loading_error": 1.0245696267082873,
+        "contact_steps": 0,
+        "contact_loss_events": 0,
+        "positive_progress_steps": 3,
+        "mean_residual_saturation_fraction": 0.0,
+        "mean_executed_correction_norm": 0.0011366129474481568
+      },
+      "initial_numeric_model": {
+        "schema": "numeric_model_v1",
+        "sha256": "f4400bf5bc501f9f533a52e04c8bc576f67b1715d945edec374a85f86e04dd3e"
+      }
+    }
+  ],
+  "kind": "integration_only_eight_steps; not task competence"
+}

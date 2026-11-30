@@ -12,6 +12,18 @@ TD3, and SmolVLA plus physics-randomized residual TD3. The contribution must be
 a measured experimental finding. Combining these existing methods or measuring
 harmful corrections is not itself a novelty claim.
 
+## Dishwasher work package: loading dishes
+
+Use **`LoadDishwasher`** for the dishwasher experiment with frozen SmolVLA plus
+bounded residual TD3. Native RoboCasa loads a **cup and bowl**, then closes the
+dishwasher; it is not a single-plate task. The loading interface uses 85 residual
+inputs, Objaverse assets and the native 1,800-step horizon. Native success remains
+unchanged. Rack sliding remains available separately.
+
+See [dishwasher loading setup and commands](docs/dishwasher-loading.md) for the
+team handoff. This adds a runnable task integration, not a trained competent
+loading policy. Loading physics randomization remains disabled pending validation.
+
 ## Team handoff — 2026-11-30
 
 The BC/HG-DAgger/AWR update is an **auxiliary human-guided residual method**.

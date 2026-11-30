@@ -167,7 +167,7 @@ REWARD_BY_TASK = {
 
 
 def make_reward(task: str, action_weight: float = 0.05):
-    if task in ("SlideDishwasherRack", "RecycleBottlesByType"):
+    if task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"):
         from vla_rl.task_interfaces import TaskProgressReward
         return TaskProgressReward(task, action_weight)
     if task not in REWARD_BY_TASK:

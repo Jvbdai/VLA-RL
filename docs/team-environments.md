@@ -8,14 +8,16 @@ or label a main-study TD3 run.
 | Task | Native horizon | Residual inputs | Object registry | Current scope |
 | --- | ---: | ---: | --- | --- |
 | CloseFridge | 900 | 59 | lightwheel | Main study; nominal pilot completed |
+| LoadDishwasher | 1800 | 85 | objaverse | Current dishwasher work package: native cup/bowl loading and closure |
 | SlideDishwasherRack | 450 | 45 | lightwheel | Nominal integration and competence assessment |
 | RecycleBottlesByType | 2850 | 117 | objaverse | Nominal integration and competence assessment |
 
 The checkpoint training task metadata covers rack sliding, loading, and bottle
 sorting; see [coverage evidence](checkpoint_task_coverage.json). Coverage is not
-competence. LoadDishwasher remains a later extension: no validated local residual
-observation/reward interface is claimed here. Rack sliding is not dishwasher
-door closing, and sorting is not trash-lid manipulation.
+competence. **LoadDishwasher is now the dishwasher work package**; see its
+[setup and residual commands](dishwasher-loading.md). It loads a cup and bowl and
+closes the dishwasher. Rack sliding remains a separate task, and sorting is not
+trash-lid manipulation.
 
 ## Environment setup
 
@@ -60,7 +62,7 @@ python scripts/eval_study.py --task RecycleBottlesByType --method base_vla --hor
 
 The audits check finite features/rewards and agreement with native success. Four
 steps only verify integration; their success rates must not enter study tables.
-Sorting now defaults to `objaverse`; other tasks retain `lightwheel`. Explicit
+Loading and sorting default to `objaverse`; other tasks retain `lightwheel`. Explicit
 `--obj-registries` choices are persisted in run configs and evaluation reports.
 Residual evaluation rejects a different registry from its training contract;
 paired outcome reports also reject different registries. Older reports without
@@ -86,7 +88,7 @@ adequate budget before any efficacy comparison. Do not tune on held-out seeds.
 Keep residual scale 0.1, native success, task horizons, checkpoint, instruction,
 asset distribution, seeds and budgets matched across methods. The residual owns
 only six arm components; SmolVLA retains base, gripper and control mode. Rack and
-sorting physics randomization remains blocked until their task-specific physical
+sorting (and loading) physics randomization remains blocked until their task-specific physical
 parameters and feasible ranges are validated. The next work is full-horizon
 baseline competence assessment and failure inspection, then matched TD3 trials.
 

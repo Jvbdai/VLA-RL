@@ -1,0 +1,18 @@
+{
+  "mode": "train",
+  "steps": 16,
+  "updates": 8,
+  "replay_class": "ReplayBuffer",
+  "frozen_verified": true,
+  "checkpoint": "C:\\Users\\Joshua\\.cache\\huggingface\\hub\\models--lerobot--smolvla_robocasa\\snapshots\\f7af588d11e30b0069f200792fb285904b74c80b",
+  "seed": 0,
+  "scale": 0.1,
+  "horizon": 8,
+  "observation_mode": "task_ground_truth",
+  "train_seeds": [
+    200,
+    201
+  ],
+  "episodes": 2,
+  "gamma": 0.995
+}

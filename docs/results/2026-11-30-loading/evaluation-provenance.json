@@ -1,0 +1,81 @@
+{
+  "arguments": {
+    "task": "LoadDishwasher",
+    "perturbation": "nominal",
+    "method": "residual_td3",
+    "hinge_damping_scale": null,
+    "hinge_frictionloss_add": null,
+    "contact_friction_scale": null,
+    "model_path": "C:\\Users\\Joshua\\PycharmProjects\\VLA-RL\\runs\\20261130-loading-td3-smoke\\td3.zip",
+    "instruction": null,
+    "checkpoint": "C:\\Users\\Joshua\\.cache\\huggingface\\hub\\models--lerobot--smolvla_robocasa\\snapshots\\f7af588d11e30b0069f200792fb285904b74c80b",
+    "seeds": [
+      201
+    ],
+    "policy_seeds": [
+      0
+    ],
+    "repeats": 1,
+    "episodes_per_seed": 1,
+    "horizon": 8,
+    "scale": 0.1,
+    "observation_mode": "task_ground_truth",
+    "save_video": true,
+    "output": "C:\\Users\\Joshua\\PycharmProjects\\VLA-RL\\runs\\20261130-loading-residual-smoke",
+    "obj_registries": [
+      "objaverse"
+    ]
+  },
+  "provenance": {
+    "git_head": "dc05f023e16dfa6bc82b27cc4d4cf8625dd06690",
+    "git_status": "M README.md\n M docs/team-environments.md\n m robocasa\n M scripts/audit_task_interfaces.py\n M scripts/eval_study.py\n M scripts/train_residual.py\n M src/vla_rl/rewards.py\n M src/vla_rl/task_interfaces.py\n?? docs/dishwasher-loading.md\n?? tests/test_loading_task.py",
+    "dependency_heads": {
+      "robocasa": "3443cdf3dd20f9ae8ed41adba442059b506891d0",
+      "robosuite": "5ce6643f3092639d08f7b0f90ed1c6a84f50552c",
+      "third_party/lerobot": "45a0756dfda4010eef6c0bfb2a95c5dd23c03fc6"
+    },
+    "source_sha256": {
+      "src\\vla_rl\\diagnostics.py": "4ca199961e0126e25911d73886ffd0ce9e38ebee5995cfbdee4e156916e8b72f",
+      "src\\vla_rl\\door_observation.py": "4e8ee33c1259fc6ed4d816a7669cb354741461e600c1bee069be4b66024683d2",
+      "src\\vla_rl\\experiment.py": "da4b8ba38fdaf3551553f3eabf82b52811c17cef38aaf09de48c67dd2af35f9a",
+      "src\\vla_rl\\faults.py": "b4b56cca65e3d4dfc98d7c6b22ffff65ccfd5ce192b7d063d0dd7c2ae4367c57",
+      "src\\vla_rl\\model_identity.py": "3cf50e9847e0dfb5ea299d7689d134fe8d23c60a1c7741a2ca258cb544565db6",
+      "src\\vla_rl\\perturbations.py": "b2fd43e25d070a3d16ff1ed783b33234d18381f2b43c12c360e1bd3dc4a45fa4",
+      "src\\vla_rl\\policy_rng.py": "299e77337e72b6029a91b07f11ac7f3b68f2813e92f7e4acc2aff4b0b1e6977e",
+      "src\\vla_rl\\provenance.py": "21830eb87fb45d776da1d04bd6937e13f00a0fd374fdb4d411f90354f8ea941f",
+      "src\\vla_rl\\residual.py": "907f0de110287e00fbaf9f4b604566f2a45e3c84276837953ef92fc6770d4f29",
+      "src\\vla_rl\\residual_bc_awr.py": "ee4074efc3899269a3b657909c577a349be97d8386307cf10acc4541b9dbed2b",
+      "src\\vla_rl\\rewards.py": "fe589de779601ba553ccea1d0eee3da09d0797d358022d5cd93b6ff94d1cd3a9",
+      "src\\vla_rl\\seed_schedule.py": "916d0ca8b7b107bae868dd3b8f09f2d038494717021f2106a101cf9d6d7c0514",
+      "src\\vla_rl\\smolvla.py": "2d90569cfe4301598392940a64840ff343881e5be10cd072696bd6608813f7a9",
+      "src\\vla_rl\\task_interfaces.py": "b96368632eeb20d699eafc013f327820cbed448d6806a088b55735b0c35a301d",
+      "src\\vla_rl\\training_audit.py": "c7a7b04adb6845c3df92ab4c683b24c5a89890c677239e6fec486282672b5481",
+      "src\\vla_rl\\__init__.py": "d3a3adda0464636c01cd8626b270448b9df2e8788efb813fa3daa6a58476cb4e",
+      "scripts\\audit_rendering.py": "4bc46d81bf711d4969fd6f9da8a70792c5c028f535516634244c078af18be1ff",
+      "scripts\\audit_resets.py": "5a8f15e269c68a8c723ed03ba55e761db1e1fed3becbebeae2389c3b23f82494",
+      "scripts\\audit_task_interfaces.py": "e5fcc64df15647f1ede1172a7678c36923fa58a95222cd5169e616d393c640f2",
+      "scripts\\check_experiment.py": "4cd9be039b90ceb590747bf3188ab28316e6519409c6e189d08f3e9f2913a968",
+      "scripts\\compare_study.py": "6eda0652eea59373ca7f70eb2c3029e78d8fbad6fd042b4d23c4600efcf1657a",
+      "scripts\\diagnostic_eval.py": "e272cb20114f8de58c925e552ea8a0a622b5939e0c516b07a71bfd6f8d797fcf",
+      "scripts\\eval_hybrid.py": "743b16c6588623fb6674ba9d195e08591ae5f03f78fb2dd562ca09807b37013c",
+      "scripts\\eval_study.py": "71b0a9cc1ecdd54a16cb3f4e7a734d7a2927efb763c998e46d6e63d3eaa1b641",
+      "scripts\\plot_learning.py": "3aa4db310a9bd68f0b8255d32947ac999c103607d640eee7812888792b21887a",
+      "scripts\\record_interventions.py": "6a4e7588271729eb6becb9707765932e5f4ee9c0838c101f905b8da5ff1765c5",
+      "scripts\\run_smolvla.py": "2a4942122279843713f48cf4c6cb37e55331c4040c1cd4435a95289daa0a208f",
+      "scripts\\summarize_audit.py": "e7a2a679825e261a2a74afbc731e90312715a9ea659238186bf617da5c1d3e20",
+      "scripts\\summarize_pilot.py": "14bb49980e004a6448ba024ffd964683ff4a2301d2f532d611833de0d2de374e",
+      "scripts\\train_hybrid.py": "4807020bdb47f1fb6a9091f8d80a9754f715228d50523b020cc2da82af257e4d",
+      "scripts\\train_residual.py": "1b5311d5c01f0d3da5f455a945d1c3149a66559cc9dda9404e03a770fc87035b"
+    },
+    "packages": {
+      "torch": "2.7.1+cu128",
+      "mujoco": "3.3.1",
+      "gymnasium": "1.2.3",
+      "stable-baselines3": "2.7.0",
+      "lerobot": "0.7.1",
+      "robocasa": "1.0.1",
+      "robosuite": "1.5.2"
+    },
+    "checkpoint": "C:\\Users\\Joshua\\.cache\\huggingface\\hub\\models--lerobot--smolvla_robocasa\\snapshots\\f7af588d11e30b0069f200792fb285904b74c80b"
+  }
+}

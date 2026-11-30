@@ -1,0 +1,116 @@
+{
+  "task": "LoadDishwasher",
+  "obj_registries": [
+    "objaverse"
+  ],
+  "kind": "integration_only_zero_actions",
+  "horizon": 1800,
+  "object_schema": "dishwasher_loading_ground_truth_v1",
+  "residual_observation_dim": 85,
+  "episodes": [
+    {
+      "seed": 200,
+      "initial_native_success": false,
+      "initial_diagnostics": {
+        "dish_rack_contacts": {
+          "dish0": false,
+          "dish1": false
+        },
+        "dish_to_rack_origin_m": {
+          "dish0": 0.5650557464359299,
+          "dish1": 0.5098061381120618
+        },
+        "rack_position_fraction": 0.9859627105690815,
+        "dishwasher_door_openness": 0.9968036751837694,
+        "loading_error": 1.036631861069938
+      },
+      "final_diagnostics": {
+        "dish_rack_contacts": {
+          "dish0": false,
+          "dish1": false
+        },
+        "dish_to_rack_origin_m": {
+          "dish0": 0.565058078364726,
+          "dish1": 0.50980402391737
+        },
+        "rack_position_fraction": 0.9859614368039435,
+        "dishwasher_door_openness": 0.9972891319212019,
+        "loading_error": 1.0367533341213486
+      },
+      "steps": [
+        {
+          "native_success": false,
+          "task_error": 1.0366496070418443,
+          "reward": -8.872985953090051e-05
+        },
+        {
+          "native_success": false,
+          "task_error": 1.0366934414215487,
+          "reward": -0.0002191718985222746
+        },
+        {
+          "native_success": false,
+          "task_error": 1.0367309642720035,
+          "reward": -0.00018761425227387107
+        },
+        {
+          "native_success": false,
+          "task_error": 1.0367533341213486,
+          "reward": -0.00011184924672558161
+        }
+      ]
+    },
+    {
+      "seed": 201,
+      "initial_native_success": false,
+      "initial_diagnostics": {
+        "dish_rack_contacts": {
+          "dish0": false,
+          "dish1": false
+        },
+        "dish_to_rack_origin_m": {
+          "dish0": 0.5441189892447034,
+          "dish1": 0.504829261081333
+        },
+        "rack_position_fraction": 0.9999952442679293,
+        "dishwasher_door_openness": 1.0003839133601993,
+        "loading_error": 1.024570103503068
+      },
+      "final_diagnostics": {
+        "dish_rack_contacts": {
+          "dish0": false,
+          "dish1": false
+        },
+        "dish_to_rack_origin_m": {
+          "dish0": 0.5441160712447439,
+          "dish1": 0.5048292923121521
+        },
+        "rack_position_fraction": 0.9999933088573602,
+        "dishwasher_door_openness": 1.0003823781007837,
+        "loading_error": 1.0245682763036439
+      },
+      "steps": [
+        {
+          "native_success": false,
+          "task_error": 1.0245668523556979,
+          "reward": 1.62557368510452e-05
+        },
+        {
+          "native_success": false,
+          "task_error": 1.0245680774306536,
+          "reward": -6.125374778509496e-06
+        },
+        {
+          "native_success": false,
+          "task_error": 1.0245672582024605,
+          "reward": 4.096140965303974e-06
+        },
+        {
+          "native_success": false,
+          "task_error": 1.0245682763036439,
+          "reward": -5.0905059167938305e-06
+        }
+      ]
+    }
+  ]
+}

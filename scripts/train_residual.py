@@ -37,7 +37,7 @@ def main():
 
     parser.add_argument(
         "--task",
-        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "RecycleBottlesByType"),
+        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"),
         default="CloseFridge",
     )
     parser.add_argument(
@@ -55,15 +55,15 @@ def main():
     )
 
     parser.add_argument("--obj-registries", nargs="+", choices=["lightwheel", "objaverse", "aigen"], default=None,
-                        help="Asset distribution: sorting defaults to objaverse; other tasks to lightwheel")
+                        help="Asset distribution: loading/sorting default to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
-    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "RecycleBottlesByType" else ["lightwheel"])
+    args.obj_registries = args.obj_registries or (["objaverse"] if args.task in ("LoadDishwasher", "RecycleBottlesByType") else ["lightwheel"])
     from vla_rl.task_interfaces import TASK_HORIZONS, task_observation, task_diagnostics
     args.horizon = args.horizon if args.horizon is not None else TASK_HORIZONS.get(args.task, 900)
-    if args.task in ("SlideDishwasherRack", "RecycleBottlesByType") and args.perturbation != "nominal":
+    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") and args.perturbation != "nominal":
         parser.error("New task physics must be validated separately; only nominal is currently supported")
     args.observation_mode = args.observation_mode or (
-        "task_ground_truth" if args.task in ("SlideDishwasherRack", "RecycleBottlesByType") else "fridge_ground_truth")
+        "task_ground_truth" if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") else "fridge_ground_truth")
     args.output = args.output.resolve()
     args.project_root = args.project_root.resolve()
     if args.init_model is not None:

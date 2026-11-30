@@ -48,7 +48,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--task",
-        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "RecycleBottlesByType"),
+        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"),
         default="CloseFridge",
     )
     parser.add_argument(
@@ -85,7 +85,7 @@ def main():
     parser.add_argument("--save-video", action="store_true", help="Save 3-camera rollout videos")
     parser.add_argument("--output", type=Path, default=ROOT / "runs" / "eval-study")
     parser.add_argument("--obj-registries", nargs="+", choices=["lightwheel", "objaverse", "aigen"], default=None,
-                        help="Asset distribution: sorting defaults to objaverse; other tasks to lightwheel")
+                        help="Asset distribution: loading/sorting default to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
     from vla_rl.task_interfaces import TASK_HORIZONS, task_observation, task_diagnostics
     args.horizon = args.horizon if args.horizon is not None else TASK_HORIZONS.get(args.task, 900)
@@ -100,7 +100,7 @@ def main():
         except ValueError as error:
             parser.error(str(error))
         args.perturbation = "custom_physics"
-    if args.task in ("SlideDishwasherRack", "RecycleBottlesByType") and args.perturbation != "nominal":
+    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") and args.perturbation != "nominal":
         parser.error("New task physics must be validated separately; only nominal is currently supported")
 
     if args.model_path is not None:
@@ -131,9 +131,9 @@ def main():
                 setattr(args, arg, contract[arg])
         elif args.scale is None or args.observation_mode is None:
             parser.error("Legacy checkpoint: explicitly supply --scale and --observation-mode proprio")
-    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "RecycleBottlesByType" else ["lightwheel"])
+    args.obj_registries = args.obj_registries or (["objaverse"] if args.task in ("LoadDishwasher", "RecycleBottlesByType") else ["lightwheel"])
     args.scale = 0.1 if args.scale is None else args.scale
-    args.observation_mode = args.observation_mode or ("task_ground_truth" if args.task in ("SlideDishwasherRack", "RecycleBottlesByType") else "fridge_ground_truth")
+    args.observation_mode = args.observation_mode or ("task_ground_truth" if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") else "fridge_ground_truth")
     if args.repeats < 1 or min(args.seeds + args.policy_seeds) < 0:
         parser.error("repeats must be positive and seeds nonnegative")
     if args.horizon < 1 or args.episodes_per_seed < 1 or not 0 <= args.scale <= 1:
