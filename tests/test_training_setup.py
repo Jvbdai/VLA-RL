@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from vla_rl.door_observation import FridgeDoorObservation
+from vla_rl.object_centric_td3 import ObjectCentricFridgeObservation
 from vla_rl.seed_schedule import EpisodeSeedSchedule, seeded_reset
 from vla_rl.residual import ResidualEnv
 from vla_rl.rewards import CloseFridgeReward
@@ -74,21 +74,22 @@ class SetupTests(unittest.TestCase):
             np.testing.assert_array_equal(a, b[:29])
 
     def test_door_features_track_geometry_and_pad_absent_second_door(self):
-        data = SimpleNamespace(site_xpos=np.array([[1., 0, 0]]),
-            site_xmat=np.eye(3).reshape(1, 9), body_xpos=np.array([[2., 3., 0]]),
-            body_xmat=np.eye(3).reshape(1, 9), get_joint_qvel=lambda n: .2)
+        data = SimpleNamespace(site_xpos=np.array([[1., 0., 0.]]),
+            site_xmat=np.eye(3).reshape(1, 9), body_xpos=np.array([[2., 3., 0.]]),
+            body_xmat=np.eye(3).reshape(1, 9))
         model = SimpleNamespace(joint_name2id=lambda n: 0, jnt_bodyid=[0])
-        fxtr = SimpleNamespace(_fridge_door_joint_names=["door"],
-                              get_joint_state=lambda env, names: {"door": .5})
+        fxtr = SimpleNamespace(_fridge_door_joint_names=["door"])
         kitchen = SimpleNamespace(sim=SimpleNamespace(data=data, model=model), fxtr=fxtr,
                                   robots=[SimpleNamespace(eef_site_id={"right": 0})])
         env = SimpleNamespace(unwrapped=SimpleNamespace(_env=SimpleNamespace(env=kitchen)))
-        a = FridgeDoorObservation()(env)
-        np.testing.assert_allclose(a[:6], [1, .5, .2, 1, 3, 0])
-        np.testing.assert_array_equal(a[15:], np.zeros(15))
-        data.body_xpos[0, 0] += 1
-        b = FridgeDoorObservation()(env)
-        self.assertEqual(float(b[3] - a[3]), 1.)
+        obs_fn = ObjectCentricFridgeObservation(augment=False)
+        a = obs_fn(env)
+        self.assertEqual(a.shape, (14,))
+        np.testing.assert_allclose(a[:7], [1., 3., 0., 1., 0., 0., 0.], atol=1e-6)
+        np.testing.assert_array_equal(a[7:], np.zeros(7, dtype=np.float32))
+        data.body_xpos[0, 0] += 1.0
+        b = obs_fn(env)
+        self.assertAlmostEqual(float(b[0] - a[0]), 1.0, places=6)
 
 
 if __name__ == "__main__":
