@@ -67,7 +67,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--task",
-        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "RecycleBottlesByType"),
+        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"),
         default="CloseFridge",
     )
     parser.add_argument(
@@ -125,6 +125,8 @@ def main():
     )
     parser.add_argument("--save-video", action="store_true", help="Save 3-camera rollout videos")
     parser.add_argument("--output", type=Path, default=ROOT / "runs" / "eval-study")
+    parser.add_argument("--obj-registries", nargs="+", choices=["lightwheel", "objaverse", "aigen"], default=None,
+                        help="Asset distribution: loading defaults to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
 
     from vla_rl.perturbations import PerturbationSpec
@@ -145,7 +147,7 @@ def main():
         except ValueError as error:
             parser.error(str(error))
         args.perturbation = "custom_physics"
-    if args.task in ("SlideDishwasherRack", "RecycleBottlesByType") and args.perturbation != "nominal":
+    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") and args.perturbation != "nominal":
         parser.error("New task physics must be validated separately; only nominal is currently supported")
 
     if not 0.0 <= args.pose_conf_threshold <= 1.0:
@@ -173,6 +175,10 @@ def main():
                 parser.error("Instruction differs from the trained checkpoint contract")
             if args.checkpoint and str(Path(args.checkpoint).resolve()) != str(Path(contract["checkpoint"]).resolve()):
                 parser.error("VLA checkpoint differs from training")
+            trained_registries = contract.get("obj_registries", ["lightwheel"])
+            if args.obj_registries is not None and args.obj_registries != trained_registries:
+                parser.error("Object registries differ from the trained checkpoint contract")
+            args.obj_registries = trained_registries
             args.checkpoint = contract["checkpoint"]
             for arg in ("scale", "observation_mode"):
                 value = getattr(args, arg)
@@ -182,11 +188,12 @@ def main():
         elif args.scale is None or args.observation_mode is None:
             parser.error("Missing run_config.json: explicitly supply --scale and --observation-mode")
 
+    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "LoadDishwasher" else ["lightwheel"])
     args.scale = 0.15 if args.scale is None else args.scale
     args.observation_mode = args.observation_mode or (
         "fridge_object_centric"
         if args.task in ("CloseFridge", "OpenFridge")
-        else ("task_ground_truth" if args.task in ("SlideDishwasherRack", "RecycleBottlesByType") else "proprio")
+        else ("task_ground_truth" if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") else "proprio")
     )
     if args.repeats < 1 or min(args.seeds + args.policy_seeds) < 0:
         parser.error("repeats must be positive and seeds nonnegative")
@@ -238,7 +245,7 @@ def main():
                 terminated = bool(info.get("done", False))
             return obs, reward, terminated, truncated, info
 
-    base_env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon)
+    base_env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon, obj_registries=tuple(args.obj_registries))
     env = (
         PerturbationWrapper(base_env, custom_spec or PRESETS[args.perturbation])
         if args.perturbation != "nominal"
@@ -440,6 +447,7 @@ def main():
         is_oc = args.observation_mode == "fridge_object_centric"
         summary = {
             "task": args.task,
+            "obj_registries": args.obj_registries,
             "perturbation": args.perturbation,
             "method": args.method,
             "pose_conf_threshold": args.pose_conf_threshold if args.method == "confidence_gate" else None,

@@ -4,7 +4,7 @@ Success is always provided by the simulator, never inferred from these errors.
 """
 import numpy as np
 
-TASK_HORIZONS = {"CloseFridge": 900, "SlideDishwasherRack": 450, "RecycleBottlesByType": 2850}
+TASK_HORIZONS = {"LoadDishwasher": 1800, "CloseFridge": 900, "SlideDishwasherRack": 450, "RecycleBottlesByType": 2850}
 BOTTLES = ("bottle_plastic1", "bottle_plastic2", "bottle_plastic_middle",
            "bottle_glass1", "bottle_glass2", "bottle_glass_middle", "mystery_middle")
 
@@ -80,9 +80,57 @@ class SortingObservation:
                                list(state["nearest_correct_cluster_distance_m"].values()))).astype(np.float32)
 
 
+def loading_state(kitchen):
+    """Native contact flags plus a distance proxy; never replaces native success."""
+    names = kitchen.dishwasher._joint_names
+    joints = kitchen.dishwasher.get_joint_state(kitchen, [names['rack'], names['door']])
+    joint = kitchen.sim.model.joint_name2id(names['rack'])
+    rack_body = kitchen.sim.model.jnt_bodyid[joint]
+    rack_pos = np.asarray(kitchen.sim.data.body_xpos[rack_body])
+    contacts = {name: bool(kitchen.dishwasher.check_rack_contact(kitchen, name))
+                for name in ('dish0', 'dish1')}
+    distances = {name: float(np.linalg.norm(
+        kitchen.sim.data.body_xpos[kitchen.obj_body_id[name]] - rack_pos))
+        for name in contacts}
+    # Rack body origin is a coarse reaching proxy, not a desired placement pose.
+    # Stop penalizing distance once native rack contact is made.
+    error = float(np.mean([0. if contacts[n] else distances[n] + .25 for n in contacts])
+                  + .25 * joints[names['door']])
+    values = list(distances.values()) + list(joints.values()) + [error]
+    if not np.isfinite(values).all():
+        raise ValueError('Nonfinite dishwasher loading state')
+    return {'dish_rack_contacts': contacts, 'dish_to_rack_origin_m': distances,
+            'rack_position_fraction': float(joints[names['rack']]),
+            'dishwasher_door_openness': float(joints[names['door']]),
+            'loading_error': error}
+
+
+class LoadingObservation:
+    size = 56
+    schema = 'dishwasher_loading_ground_truth_v1'
+
+    def __call__(self, env):
+        k = kitchen_of(env)
+        state = loading_state(k)
+        frame = hand_frame(k)
+        names = k.dishwasher._joint_names
+        poses = [relative_body_pose(k, k.obj_body_id[n], *frame) for n in ('dish0', 'dish1')]
+        for key in ('rack', 'door'):
+            joint = k.sim.model.joint_name2id(names[key])
+            poses.append(relative_body_pose(k, k.sim.model.jnt_bodyid[joint], *frame))
+        values = np.concatenate((*poses, [state['rack_position_fraction'],
+            state['dishwasher_door_openness'], float(k.sim.data.get_joint_qvel(names['rack'])),
+            float(k.sim.data.get_joint_qvel(names['door']))],
+            [float(state['dish_rack_contacts'][n]) for n in ('dish0', 'dish1')],
+            [state['dish_to_rack_origin_m'][n] for n in ('dish0', 'dish1')])).astype(np.float32)
+        if values.shape != (self.size,) or not np.isfinite(values).all():
+            raise ValueError('Invalid dishwasher loading observation')
+        return values
+
+
 class TaskProgressReward:
     def __init__(self, task, action_weight=.05):
-        if task not in ("SlideDishwasherRack", "RecycleBottlesByType"):
+        if task not in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"):
             raise ValueError(f"Unsupported progress task: {task}")
         if action_weight < 0:
             raise ValueError("action_weight must be nonnegative")
@@ -95,6 +143,9 @@ class TaskProgressReward:
         if self.task == "SlideDishwasherRack":
             state = rack_state(kitchen)
             error = state["rack_remaining_fraction"]
+        elif self.task == "LoadDishwasher":
+            state = loading_state(kitchen)
+            error = state["loading_error"]
         else:
             state = sorting_state(kitchen)
             error = state["mean_placement_excess_m"]
@@ -131,10 +182,12 @@ def task_observation(task, mode, **kwargs):
         return FridgeDoorObservation()
     if mode != "task_ground_truth":
         raise ValueError("Non-fridge tasks require task_ground_truth or proprio")
-    return {"SlideDishwasherRack": RackObservation, "RecycleBottlesByType": SortingObservation}[task]()
+    return {"LoadDishwasher": LoadingObservation, "SlideDishwasherRack": RackObservation, "RecycleBottlesByType": SortingObservation}[task]()
 
 
 def task_diagnostics(task):
+    if task == "LoadDishwasher":
+        return lambda env: loading_state(kitchen_of(env))
     if task == "CloseFridge":
         from vla_rl.diagnostics import fridge_diagnostics
         return fridge_diagnostics

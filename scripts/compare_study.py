@@ -6,6 +6,8 @@ from pathlib import Path
 
 
 def paired_outcomes(base, residual):
+    if base.get("obj_registries", ["lightwheel"]) != residual.get("obj_registries", ["lightwheel"]):
+        raise ValueError("Incompatible evaluation contract: obj_registries")
     for field in ("task", "horizon", "checkpoint", "scale", "observation_mode", "perturbation", "instruction_override"):
         if base.get(field) != residual.get(field):
             raise ValueError(f"Incompatible evaluation contract: {field}")

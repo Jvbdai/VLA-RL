@@ -37,3 +37,13 @@ class PairedOutcomeTests(unittest.TestCase):
         base, residual = self.reports()
         residual['episodes'][0]['initial_camera_sha256']['left'] = 'different'
         self.assertFalse(paired_outcomes(base, residual)[0]['exact_initial_cameras'])
+
+    def test_registry_distribution_must_match_including_legacy_reports(self):
+        base, residual = self.reports()
+        residual['obj_registries'] = ['lightwheel']
+        self.assertEqual(paired_outcomes(base, residual)[0]['outcome'], 'rescue_outcome')
+        residual['obj_registries'] = ['objaverse']
+        with self.assertRaisesRegex(ValueError, 'obj_registries'):
+            paired_outcomes(base, residual)
+        base['obj_registries'] = ['objaverse']
+        self.assertEqual(paired_outcomes(base, residual)[0]['outcome'], 'rescue_outcome')

@@ -1,0 +1,92 @@
+{
+  "task": "SlideDishwasherRack",
+  "obj_registries": [
+    "lightwheel"
+  ],
+  "kind": "integration_only_zero_actions",
+  "horizon": 450,
+  "object_schema": "dishwasher_rack_ground_truth_v1",
+  "residual_observation_dim": 45,
+  "episodes": [
+    {
+      "seed": 200,
+      "initial_native_success": false,
+      "initial_diagnostics": {
+        "rack_position_fraction": 0.49999841276285223,
+        "rack_target_fraction": 1.0,
+        "rack_remaining_fraction": 0.5000015872371477,
+        "dishwasher_door_openness": 0.9631847213192829,
+        "gripper_fixture_contact": false
+      },
+      "final_diagnostics": {
+        "rack_position_fraction": 0.4999977668149474,
+        "rack_target_fraction": 1.0,
+        "rack_remaining_fraction": 0.5000022331850527,
+        "dishwasher_door_openness": 0.9634636068252384,
+        "gripper_fixture_contact": false
+      },
+      "steps": [
+        {
+          "native_success": false,
+          "task_error": 0.5000017487242021,
+          "reward": -8.074352719766864e-07
+        },
+        {
+          "native_success": false,
+          "task_error": 0.5000019102112044,
+          "reward": -8.074350116293871e-07
+        },
+        {
+          "native_success": false,
+          "task_error": 0.5000020716981546,
+          "reward": -8.074347507269763e-07
+        },
+        {
+          "native_success": false,
+          "task_error": 0.5000022331850527,
+          "reward": -8.074344903796771e-07
+        }
+      ]
+    },
+    {
+      "seed": 201,
+      "initial_native_success": false,
+      "initial_diagnostics": {
+        "rack_position_fraction": 0.9999952442679293,
+        "rack_target_fraction": 0.0,
+        "rack_remaining_fraction": 0.9999952442679293,
+        "dishwasher_door_openness": 1.0007097723714162,
+        "gripper_fixture_contact": false
+      },
+      "final_diagnostics": {
+        "rack_position_fraction": 0.9999933088573602,
+        "rack_target_fraction": 0.0,
+        "rack_remaining_fraction": 0.9999933088573602,
+        "dishwasher_door_openness": 1.0003922485562753,
+        "gripper_fixture_contact": false
+      },
+      "steps": [
+        {
+          "native_success": false,
+          "task_error": 0.9999947604149357,
+          "reward": 2.4192649678012046e-06
+        },
+        {
+          "native_success": false,
+          "task_error": 0.9999942765621764,
+          "reward": 2.4192637965159136e-06
+        },
+        {
+          "native_success": false,
+          "task_error": 0.9999937927096512,
+          "reward": 2.4192626263408457e-06
+        },
+        {
+          "native_success": false,
+          "task_error": 0.9999933088573602,
+          "reward": 2.4192614550555547e-06
+        }
+      ]
+    }
+  ]
+}

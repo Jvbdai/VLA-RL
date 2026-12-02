@@ -1,0 +1,68 @@
+{
+  "task": "SlideDishwasherRack",
+  "obj_registries": [
+    "lightwheel"
+  ],
+  "perturbation": "nominal",
+  "method": "base_vla",
+  "horizon": 4,
+  "scale": 0.1,
+  "observation_mode": "task_ground_truth",
+  "checkpoint": "C:\\Users\\Joshua\\.cache\\huggingface\\hub\\models--lerobot--smolvla_robocasa\\snapshots\\f7af588d11e30b0069f200792fb285904b74c80b",
+  "instruction_override": null,
+  "policy_seeds": [
+    0
+  ],
+  "repeats": 1,
+  "failures": 1,
+  "training_seeds": null,
+  "learner_seed": null,
+  "model_path": null,
+  "num_episodes": 1,
+  "success_rate": 0.0,
+  "mean_reward": 0.0,
+  "mean_progress": 0.0,
+  "mean_steps": 4.0,
+  "wall_time_s": 21.8,
+  "kind": "integration_only_four_steps; not competence evaluation",
+  "episodes": [
+    {
+      "seed": 200,
+      "policy_seed": 0,
+      "repeat": 0,
+      "initial_state_sha256": "44d291529b2b26ea2972d916b42d9357c26d7430e8dc83f26701ea415009699b",
+      "initial_model_sha256": "46b06aef03cb8f22417b9c67be7a4417766c1a57f0f50108df21451a7ea780df",
+      "initial_camera_sha256": {
+        "robot0_agentview_left": "d184695e82777e9c582f5aee67f892d295c66c9a5adfe60020d889b156d55f18",
+        "robot0_eye_in_hand": "dc62d90098abab9724f62a96cffd4d526c33ea80a458226351df3e35c02955c9",
+        "robot0_agentview_right": "246b2631a25dd5b54f5b2e3bcc1d48427514099312f52023eb7d21c24b53a665"
+      },
+      "instruction": "SlideDishwasherRack",
+      "wall_time_s": 21.798539799999958,
+      "completion_steps": null,
+      "success": false,
+      "steps": 4,
+      "total_reward": -0.0,
+      "total_progress": -0.0,
+      "initial_openness": null,
+      "final_openness": null,
+      "final_task_error": 0.5000022331850527,
+      "terminated": false,
+      "truncated": true,
+      "perturbation_parameters": null,
+      "video": null,
+      "diagnostics": {
+        "rack_position_fraction": 0.4999977668149474,
+        "rack_target_fraction": 1.0,
+        "rack_remaining_fraction": 0.5000022331850527,
+        "dishwasher_door_openness": 0.9634511837348377,
+        "gripper_fixture_contact": false,
+        "contact_steps": 0,
+        "contact_loss_events": 0,
+        "positive_progress_steps": 0,
+        "mean_residual_saturation_fraction": 0.0,
+        "mean_executed_correction_norm": 0.0
+      }
+    }
+  ]
+}
