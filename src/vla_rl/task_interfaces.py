@@ -84,8 +84,11 @@ class TaskProgressReward:
     def __init__(self, task, action_weight=.05):
         if task not in ("SlideDishwasherRack", "RecycleBottlesByType"):
             raise ValueError(f"Unsupported progress task: {task}")
-        self.task, self.action_weight = task, action_weight
+        if action_weight < 0:
+            raise ValueError("action_weight must be nonnegative")
+        self.task, self.action_weight = task, float(action_weight)
         self.previous = None
+        self.bonus_paid = False
 
     def state(self, env):
         kitchen = kitchen_of(env)
@@ -100,20 +103,29 @@ class TaskProgressReward:
         return state, error
 
     def reset(self, env):
+        self.bonus_paid = False
         _, self.previous = self.state(env)
 
     def step(self, env, success, correction):
         state, error = self.state(env)
-        terms = dict(state, task_error=error, progress=5 * (self.previous - error),
-                     success_bonus=10 * bool(success),
+        pay_bonus = bool(success) and not self.bonus_paid
+        if pay_bonus:
+            self.bonus_paid = True
+        terms = dict(state, task_error=error, progress=5.0 * (self.previous - error),
+                     success_bonus=10.0 * pay_bonus,
                      residual_cost=-self.action_weight * float(np.square(correction).sum()))
         self.previous = error
-        return sum(terms[k] for k in ("progress", "success_bonus", "residual_cost")), terms
+        return float(sum(terms[k] for k in ("progress", "success_bonus", "residual_cost"))), terms
 
 
-def task_observation(task, mode):
+def task_observation(task, mode, **kwargs):
     if mode == "proprio":
         return None
+    if mode == "fridge_object_centric":
+        if task not in ("CloseFridge", "OpenFridge"):
+            raise ValueError("fridge_object_centric requires CloseFridge or OpenFridge")
+        from vla_rl.object_centric_td3 import ObjectCentricFridgeObservation
+        return ObjectCentricFridgeObservation(**kwargs)
     if task in ("CloseFridge", "OpenFridge"):
         from vla_rl.door_observation import FridgeDoorObservation
         return FridgeDoorObservation()

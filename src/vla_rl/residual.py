@@ -34,7 +34,18 @@ class ResidualEnv(gym.Wrapper):
     The reward provider implements reset(env), step(env, success, correction).
     """
 
-    def __init__(self, env, base, reward, *, scale=0.1, horizon=900, object_observation=None, diagnostics=None):
+    def __init__(
+        self,
+        env,
+        base,
+        reward,
+        *,
+        scale=0.1,
+        horizon=900,
+        object_observation=None,
+        diagnostics=None,
+        terminate_on_success=True,
+    ):
         super().__init__(env)
         self.scale = np.broadcast_to(np.asarray(scale, np.float32), (6,)).copy()
         if not np.isfinite(self.scale).all() or np.any(self.scale < 0):
@@ -44,6 +55,7 @@ class ResidualEnv(gym.Wrapper):
         if env.action_space.shape != (12,):
             raise ValueError("expected PandaOmron's 12-component action space")
         self.base, self.reward_provider, self.horizon = base, reward, horizon
+        self.terminate_on_success = bool(terminate_on_success)
         self.action_space = gym.spaces.Box(-1, 1, (6,), dtype=np.float32)
         self.object_observation = object_observation
         self.diagnostics = diagnostics
@@ -89,7 +101,7 @@ class ResidualEnv(gym.Wrapper):
         raw, sparse, terminated, truncated, info = self.env.step(action)
         self._steps += 1
         success = bool(info.get("is_success", False))
-        terminated = bool(terminated or success)
+        terminated = bool(terminated or (self.terminate_on_success and success))
         truncated = bool(truncated or (self._steps >= self.horizon and not terminated))
         correction = action[5:11] - base_action[5:11]
         reward, terms = self.reward_provider.step(self.env, success, correction)
