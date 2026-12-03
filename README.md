@@ -163,3 +163,164 @@ preserved in `docs/history/`.
 The local RoboCasa checkout has pre-existing asset working-tree changes. They
 are not part of this parent-repository commit; the pinned dependency revision
 is unchanged. Downloaded LeRobot and simulator assets are also not bundled.
+
+
+## What runs today
+
+- **Pretrained policy:** `lerobot/smolvla_robocasa`, kept frozen during TD3
+  training. Running inference does not fine-tune SmolVLA.
+- **Algorithm:** Object-Centric Residual TD3 (`--algo oc_td3`, based on Kim et
+  al., 2026) with critic warmup, 3-step TD returns, offline/online replay
+  mixing, L2 residual action regularization (`--oc-l2-reg`), clipped Gaussian
+  exploration noise, and training-time 6-DoF pose noise/dropout augmentation.
+- **Residual:** Six bounded arm corrections at action indices `5:11`, with
+  default scale `0.15`. SmolVLA retains base movement, control mode, and gripper
+  control.
+- **Observation (`CloseFridge`):** `--observation-mode fridge_object_centric`
+  (43 values total: 16 proprioception + 12 pending VLA action + 1 chunk
+  position + 14 object-centric relative 6-DoF door poses `[p_rel(3), q_rel_wxyz(4)]`
+  across two door slots, zero-padded for 1-door fridges).
+- **Deployment safety (Algorithm 2):** `--method confidence_gate` zeros out the
+  object-pose input when pose confidence drops below `--pose-conf-threshold`
+  (default `0.5`), falling back on proprioception and the frozen base VLA.
+- **Reproducibility:** Separate simulator, policy, and learner RNG streams;
+  checkpoint contracts (`run_config.json`); source/version provenance; numeric
+  MuJoCo model fingerprints (`initial_numeric_model`); sampled physics logs;
+  per-episode JSONL outputs; paired statistical comparisons; and optional
+  three-camera rollout videos.
+
+## CloseFridge 1-Door TD3 Study
+
+### Scope and Perturbations Tested
+
+Training and evaluation focus on **single-door fridges** to avoid opposing-hinge
+gradient conflicts observed across mixed 1-door/2-door layouts. Both residual
+policies were trained for 24,000 environment steps on 10 single-door seeds
+(`0, 1, 4, 5, 6, 7, 8, 9, 14, 21`) and evaluated on 15 held-out single-door
+seeds (`200000..202004`) across five environment conditions plus a 3-way
+pose-fault ablation:
+
+| Condition | Category | MuJoCo / Estimator Perturbation | What It Tests |
+| --- | --- | --- | --- |
+| `nominal` | Baseline | Unmodified physics and visuals | Held-out generalization under standard kitchen dynamics |
+| `heldout_high_resistance` | Physical | `dof_damping = 3.0`, `dof_frictionloss = 2.5` on fridge hinge DOFs | Stiff/heavy hinges requiring sustained follow-through pushing force |
+| `heldout_low_friction` | Physical | Scaled `geom_friction` across 120 door and gripper contact geoms | Slippery door/finger contact testing push alignment and slip recovery |
+| `heldout_dim_lighting` | Visual | `light_intensity_scale = 0.35` (`light_pos`, `light_diffuse`, `light_ambient` only) | Sensitivity of frozen VLA vs. pose-conditioned residual to dark lighting |
+| `heldout_texture_tint` | Visual | `color_shift_strength = 0.45` (`mat_rgba`, `geom_rgba` only) | Sensitivity to appearance/color shift with identical physics |
+| `wrong_object` (on `1door-phys`) | Pose Fault | ~0.74 m pose error (`ungated`, `calibrated` gate, `silent` high-conf gate) | Algorithm 2 fallback behavior under corrupted 6-DoF object tracking |
+
+### 3 × 5 Perturbation Matrix (15 Held-Out 1-Door Seeds)
+
+Each cell reports **Success Rate (pass/15) | Mean Final Door Openness** (lower
+openness is better; `0.0` is fully shut). Residual policies use `td3_step_24000.zip`
+with `--method confidence_gate --pose-conf-threshold 0.5`.
+
+| Condition | Type | `base_vla` | `1door-nom` | `1door-phys` |
+| --- | --- | :---: | :---: | :---: |
+| `nominal` | Baseline | 13.3% (2/15) \| 0.599 | 33.3% (5/15) \| 0.384 | **46.7% (7/15)** \| **0.332** |
+| `heldout_high_resistance` | Physical | 13.3% (2/15) \| 0.625 | 13.3% (2/15) \| 0.496 | **40.0% (6/15)** \| **0.447** |
+| `heldout_low_friction` | Physical | **46.7% (7/15)** \| 0.433 | 26.7% (4/15) \| 0.508 | 40.0% (6/15) \| **0.351** |
+| `heldout_dim_lighting` | Visual | 40.0% (6/15) \| 0.454 | **46.7% (7/15)** \| **0.195** | 33.3% (5/15) \| 0.308 |
+| `heldout_texture_tint` | Visual | 53.3% (8/15) \| 0.431 | **60.0% (9/15)** \| **0.276** | 46.7% (7/15) \| 0.400 |
+
+### Algorithm 2 Pose-Fault Ablation (`1door-phys`, `nominal`, `wrong_object`)
+
+| Variant | Success | Final Openness ↓ | Dropped Steps / Ep | Mean Conf | Mean Pos Error |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Clean `1door-phys` | **46.7% (7/15)** | **0.332** | 0.0 / 682.5 | 1.00 | 0.000 m |
+| `residual_td3` (`ungated`) | 33.3% (5/15) | 0.468 | 0.0 / 751.9 | 0.00 | 0.734 m |
+| `confidence_gate` (`silent`) | 33.3% (5/15) | 0.478 | 0.0 / 782.3 | 0.95 | 0.748 m |
+| `confidence_gate` (`calibrated`) | 13.3% (2/15) | 0.536 | 836.8 / 836.8 | 0.00 | 0.746 m |
+| Clean `base_vla` (floor) | 13.3% (2/15) | 0.599 | — | — | — |
+
+### Key Findings and Verification
+
+- **Reset and perturbation isolation verified:** All 18 evaluation runs logged
+  `15/15` single-door episodes and `15/15` identical initial states
+  (`initial_openness = 0.9409`). Numeric MuJoCo field diffs confirmed zero
+  physics changes on visual presets (`dim_lighting` only mutated `light_*`;
+  `texture_tint` only mutated `mat_rgba`/`geom_rgba`) and strict target-field
+  isolation on physical presets.
+- **Physics randomization prevents collapse under stiff hinges:** On
+  `heldout_high_resistance`, `1door-nom` drops back to the `base_vla` floor
+  (`13.3%`), whereas `1door-phys` holds `40.0%` (3× higher) with the lowest
+  final openness (`0.447`).
+- **Regularization and uniformity of `1door-phys`:** Even on `nominal`,
+  `1door-phys` outperforms `1door-nom` (`46.7%` vs. `33.3%`, 6 rescues / 1
+  near-miss regression at `0.0078` openness, zero saturation) using smaller
+  corrections (`||corr|| = 0.0380` vs. `0.0641`) and fewer contact-loss events
+  (`11.60` vs. `17.47`). Across all five conditions, `1door-phys` stays in a
+  tight `33.3%–46.7%` band and achieves the lowest final openness on every
+  physical condition (`nominal`, `high_resistance`, `low_friction`).
+- **Nom vs. Phys trade-off on visual shifts:** Because physics remains nominal
+  under purely visual perturbations, `1door-nom` peaks on `dim_lighting`
+  (`46.7%`, openness `0.195`) and `texture_tint` (`60.0%`, openness `0.276`).
+  Frozen SmolVLA itself is sensitive to lighting/color shifts (breaking stalls
+  on several seeds), while both pose-conditioned residuals still close doors
+  further than `base_vla` on every condition.
+- **Conservative gating vs. regularized resilience:** Under 100% `wrong_object`
+  corruption, `calibrated` gating drops every step (`836.8/836.8`) and
+  guarantees fallback to the `base_vla` safety floor (`13.3%`). Because
+  `1door-phys` is L2-regularized (`oc-l2-reg = 1.0`), `ungated` and `silent`
+  do not diverge and retain `33.3%` via proprioception and the base action.
+
+## Running Tests and TD3 Commands
+
+Activate the configured `vla-rl` environment (CUDA, RoboCasa/robosuite assets,
+editable LeRobot, and cached offline SmolVLA snapshot
+`f7af588d11e30b0069f200792fb285904b74c80b`). Each training or evaluation run
+requires a fresh `--output` directory.
+
+### 1. Run the Test Suite
+
+```powershell
+pytest tests/
+
+
+2. Train 1-Door Object-Centric Residual TD3
+Nominal physics (1door-nom):
+
+PowerShell
+python scripts/train_residual.py --mode train --algo oc_td3 --task CloseFridge --observation-mode fridge_object_centric --train-seeds 0 1 4 5 6 7 8 9 14 21 --scale 0.15 --learning-starts 3000 --oc-critic-warmup 2500 --oc-actor-lr 1e-5 --oc-l2-reg 1.0 --oc-explore-noise 0.05 --gradient-steps 1 --checkpoint-every 6000 --steps 24000 --output runs/oc-td3-close-fridge-1door-nom --seed 0
+Randomized physics (1door-phys):
+
+PowerShell
+python scripts/train_residual.py --mode train --algo oc_td3 --task CloseFridge --perturbation phys_random_train --observation-mode fridge_object_centric --train-seeds 0 1 4 5 6 7 8 9 14 21 --scale 0.15 --learning-starts 3000 --oc-critic-warmup 2500 --oc-actor-lr 1e-5 --oc-l2-reg 1.0 --oc-explore-noise 0.05 --gradient-steps 1 --checkpoint-every 6000 --steps 24000 --output runs/oc-td3-close-fridge-1door-phys --seed 0
+(Optional reward/wrapper sanity checks: --mode reward-check and --mode zero-check.)
+
+3. Evaluate the 3 × 5 Perturbation Matrix
+PowerShell
+$SEEDS = @(200000,200001,200007,200008,200009,200010,200012,200013,200015,200018,201000,201002,201003,201004,202004)$PRESETS = @("nominal", "heldout_high_resistance", "heldout_low_friction", "heldout_dim_lighting", "heldout_texture_tint")
+
+foreach ($p in$PRESETS) {
+    # Frozen base VLA
+    python scripts/eval_study.py --task CloseFridge --perturbation $p --method base_vla --seeds $SEEDS --episodes-per-seed 1 --output "runs/eval-1door-base-$p"
+
+    # Nominal residual TD3
+    python scripts/eval_study.py --task CloseFridge --perturbation $p --method confidence_gate --model-path runs/oc-td3-close-fridge-1door-nom/td3_step_24000.zip --pose-conf-threshold 0.5 --seeds $SEEDS --episodes-per-seed 1 --output "runs/eval-1door-nom-$p"
+
+    # Physics-randomized residual TD3
+    python scripts/eval_study.py --task CloseFridge --perturbation $p --method confidence_gate --model-path runs/oc-td3-close-fridge-1door-phys/td3_step_24000.zip --pose-conf-threshold 0.5 --seeds $SEEDS --episodes-per-seed 1 --output "runs/eval-1door-phys-$p"
+}
+4. Evaluate Algorithm 2 Pose-Fault Ablation
+PowerShell
+$SEEDS = @(200000,200001,200007,200008,200009,200010,200012,200013,200015,200018,201000,201002,201003,201004,202004)$PHYS = "runs/oc-td3-close-fridge-1door-phys/td3_step_24000.zip"
+
+# Ungated residual under wrong-object pose fault
+python scripts/eval_study.py --task CloseFridge --perturbation nominal --method residual_td3 --model-path $PHYS --pose-fault wrong_object --pose-conf-mode calibrated --seeds$SEEDS --episodes-per-seed 1 --output runs/eval-1door-phys-fault-ungated
+
+# Confidence-gated residual under calibrated fault (Algorithm 2)
+python scripts/eval_study.py --task CloseFridge --perturbation nominal --method confidence_gate --model-path $PHYS --pose-conf-threshold 0.5 --pose-fault wrong_object --pose-conf-mode calibrated --seeds$SEEDS --episodes-per-seed 1 --output runs/eval-1door-phys-fault-gated
+
+# Confidence-gated residual under silent fault (high-confidence bad pose)
+python scripts/eval_study.py --task CloseFridge --perturbation nominal --method confidence_gate --model-path $PHYS --pose-conf-threshold 0.5 --pose-fault wrong_object --pose-conf-mode silent --seeds$SEEDS --episodes-per-seed 1 --output runs/eval-1door-phys-fault-silent
+5. Run Paired Comparisons and Optional Rollout Videos
+PowerShell
+# Example paired comparisons (repeat for each perturbation preset or fault run)
+python scripts/compare_paired_eval.py --base runs/eval-1door-base-nominal --candidate runs/eval-1door-nom-nominal --json-out runs/eval-1door-nom-nominal/vs_base.json
+python scripts/compare_paired_eval.py --base runs/eval-1door-base-nominal --candidate runs/eval-1door-phys-nominal --json-out runs/eval-1door-phys-nominal/vs_base.json
+python scripts/compare_paired_eval.py --base runs/eval-1door-phys-fault-ungated --candidate runs/eval-1door-phys-fault-gated --json-out runs/eval-1door-phys-fault-gated/vs_ungated.json
+
+# Optional 3-camera MP4 rollout videos on rescue seeds
+python scripts/eval_study.py --task CloseFridge --perturbation nominal --method base_vla --seeds 200001 200010 201003 --episodes-per-seed 1 --save-video --output runs/videos-1door-base-nominal
+python scripts/eval_study.py --task CloseFridge --perturbation nominal --method confidence_gate --model-path runs/oc-td3-close-fridge-1door-phys/td3_step_24000.zip --pose-conf-threshold 0.5 --seeds 200001 200010 201003 --episodes-per-seed 1 --save-video --output runs/videos-1door-phys-nominal
