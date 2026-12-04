@@ -90,7 +90,7 @@ def main():
     parser.add_argument("--init-model", type=Path, help="Optional pretrained oc_td3.zip to fine-tune from")
     parser.add_argument(
         "--task",
-        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"),
+        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard"),
         default="CloseFridge",
     )
     parser.add_argument(
@@ -108,20 +108,20 @@ def main():
     )
 
     parser.add_argument("--obj-registries", nargs="+", choices=["lightwheel", "objaverse", "aigen"], default=None,
-                        help="Asset distribution: loading defaults to objaverse; other tasks to lightwheel")
+                        help="Asset distribution: loading and scrubbing default to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
-    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "LoadDishwasher" else ["lightwheel"])
+    args.obj_registries = args.obj_registries or (["objaverse"] if args.task in ("LoadDishwasher", "ScrubCuttingBoard") else ["lightwheel"])
     from vla_rl.task_interfaces import TASK_HORIZONS, task_observation, task_diagnostics
 
     args.horizon = args.horizon if args.horizon is not None else TASK_HORIZONS.get(args.task, 900)
-    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") and args.perturbation != "nominal":
+    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard") and args.perturbation != "nominal":
         parser.error("New task physics must be validated separately; only nominal is currently supported")
     if args.reward_mode == "paper_staged" and args.task != "CloseFridge":
         parser.error("--reward-mode paper_staged currently supports CloseFridge only")
     if args.observation_mode is None:
         if args.task in ("CloseFridge", "OpenFridge"):
             args.observation_mode = "fridge_object_centric"
-        elif args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"):
+        elif args.task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard"):
             args.observation_mode = "task_ground_truth"
         else:
             args.observation_mode = "proprio"
