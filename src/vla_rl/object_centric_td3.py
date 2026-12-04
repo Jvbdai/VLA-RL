@@ -465,11 +465,12 @@ class ObjectCentricFridgeObservation:
 class ClippedGaussianActionNoise(ActionNoise):
     """epsilon ~ clip(N(0, sigma), -clip_bound, clip_bound) (Appendix A.6: 0.05, 0.5)."""
 
-    def __init__(self, mean: np.ndarray, sigma: np.ndarray, clip_bound: float = 0.5, seed: int | None = None):
+    def __init__(self, mean: np.ndarray, sigma: np.ndarray, clip_bound: float | np.ndarray = 0.5,
+                 seed: int | None = None):
         super().__init__()
         self._mu = np.asarray(mean, dtype=np.float32)
         self._sigma = np.asarray(sigma, dtype=np.float32)
-        self._clip = float(clip_bound)
+        self._clip = np.asarray(clip_bound, dtype=np.float32)
         self._rng = np.random.default_rng(seed)
 
     def __call__(self) -> np.ndarray:
@@ -596,7 +597,11 @@ class ObjectCentricResidualTD3(TD3):
         replay_buffer_kwargs: dict[str, Any] | None = None,
         **kwargs,
     ):
-        self.residual_scale = float(residual_scale)
+        self.residual_scale = (
+            float(residual_scale)
+            if np.ndim(residual_scale) == 0
+            else [float(x) for x in residual_scale]
+        )
         self.actor_lr = float(actor_lr)
         self.critic_lr = float(critic_lr)
         self.l2_reg = float(l2_reg)
@@ -631,7 +636,7 @@ class ObjectCentricResidualTD3(TD3):
         )
 
     def _excluded_save_params(self) -> list[str]:
-        return super()._excluded_save_params() + ["offline_buffer", "_arm_low_t", "_arm_high_t"]
+        return super()._excluded_save_params() + ["offline_buffer", "_arm_low_t", "_arm_high_t", "_residual_scale_t"]
 
     def _setup_model(self) -> None:
         super()._setup_model()
@@ -646,6 +651,7 @@ class ObjectCentricResidualTD3(TD3):
 
         self._arm_low_t = torch.tensor(self._arm_low_vals, dtype=torch.float32, device=self.device)
         self._arm_high_t = torch.tensor(self._arm_high_vals, dtype=torch.float32, device=self.device)
+        self._residual_scale_t = torch.as_tensor(self.residual_scale, dtype=torch.float32, device=self.device)
 
         if self.offline_fraction > 0.0 and self.observation_space is not None and self.action_space is not None:
             self.offline_buffer = NStepReplayBuffer(
@@ -659,9 +665,10 @@ class ObjectCentricResidualTD3(TD3):
             )
 
     def _combine_arm_action(self, obs: torch.Tensor, residual: torch.Tensor) -> torch.Tensor:
-        """Differentiable counterpart to residual.compose_action on arm slice 5:11."""
-        base_arm = obs[:, BASE_ARM_SLICE]
-        delta = residual * self.residual_scale
+        """Differentiable counterpart to residual.compose_action on 5:11 or 5:12."""
+        act_dim = residual.shape[-1]
+        base_arm = obs[:, 21: 21 + act_dim]
+        delta = residual * self._residual_scale_t
         lo = torch.minimum(self._arm_low_t, base_arm)
         hi = torch.maximum(self._arm_high_t, base_arm)
         return torch.clamp(base_arm + delta, lo, hi)

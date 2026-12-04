@@ -17,6 +17,8 @@ STAGED_ACTION_WEIGHT_SCALE = 1.0 / 15.0
 
 
 def main():
+    from vla_rl.scrubbing import DEFAULT_PICKUP_HOLD_STEPS, DEFAULT_PICKUP_HORIZON, DEFAULT_PICKUP_LIFT_M
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("train", "zero-check", "reward-check"), default="train")
     parser.add_argument("--algo", choices=("oc_td3",), default="oc_td3", help="Algorithm (object-centric residual TD3)")
@@ -35,32 +37,43 @@ def main():
     parser.add_argument("--seed", type=int, default=0, help="Learner seed (zero-check simulator seed)")
     parser.add_argument("--policy-seed", type=int, default=10000)
     parser.add_argument("--scale", type=float, default=0.15)
+    parser.add_argument("--include-gripper", action="store_true", help="Expand residual to 7-D arm+gripper (5:12)")
+    parser.add_argument("--gripper-scale", type=float, default=2.0, help="Residual scale on gripper_close (dim 11)")
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--checkpoint-every", type=int, default=3000)
     parser.add_argument("--learning-starts", type=int, default=1800, help="Pure base-policy warmup steps before updates begin")
     parser.add_argument("--gamma", type=float, default=0.99)
-    parser.add_argument("--gradient-steps", type=int, default=1, help="Gradient updates per environment step")
+    parser.add_argument("--gradient-steps", type=int, help="Gradient updates per environment step")
 
     # Object-Centric Residual TD3 hyperparameters (Kim et al., Table 5 & Appendix A.6)
-    parser.add_argument("--oc-actor-lr", type=float, default=1e-5, help="Actor LR for oc_td3")
+    parser.add_argument("--oc-actor-lr", type=float, help="Actor LR for oc_td3")
     parser.add_argument("--oc-critic-lr", type=float, default=1e-4, help="Critic LR for oc_td3")
     parser.add_argument(
         "--oc-l2-reg",
         type=float,
-        default=1.0,
         help="Residual action L2 penalty weight in oc_td3 actor_loss (l2_reg * mean(delta_pi^2))",
     )
-    parser.add_argument("--oc-critic-warmup", type=int, default=2500, help="Critic gradient updates before actor updates")
+    parser.add_argument("--oc-critic-warmup", type=int, help="Critic gradient updates before actor updates")
     parser.add_argument("--oc-n-step", type=int, default=3, help="N-step TD return horizon")
-    parser.add_argument("--oc-offline-fraction", type=float, default=0.3, help="Fraction of offline base-VLA transitions per batch")
-    parser.add_argument("--oc-explore-noise", type=float, default=0.15, help="Clipped Gaussian exploration noise std")
-    parser.add_argument("--oc-noise-clip", type=float, default=0.5, help="Clipped Gaussian exploration/target noise bound")
+    parser.add_argument("--oc-offline-fraction", type=float, help="Fraction of offline base-VLA transitions per batch")
+    parser.add_argument("--oc-explore-noise", type=float, default=0.15, help="Arm exploration and TD3 target noise std")
+    parser.add_argument("--oc-gripper-explore-noise", type=float,
+                        help="Exploration noise std for the gripper residual dimension")
+    parser.add_argument("--oc-noise-clip", type=float, default=0.5, help="Arm exploration and TD3 target noise clip")
+    parser.add_argument("--oc-gripper-noise-clip", type=float,
+                        help="Exploration noise clip for the gripper residual dimension")
     parser.add_argument("--oc-policy-delay", type=int, default=2, help="Critic updates per actor update")
     parser.add_argument("--pose-sigma-p", type=float, default=0.005, help="Max hierarchical uniform position noise in meters (Eq. 4)")
     parser.add_argument("--pose-sigma-q", type=float, default=0.1, help="Max hierarchical uniform orientation noise in radians (Eq. 4)")
     parser.add_argument("--pose-dropout", type=float, default=0.1, help="Stochastic object-pose dropout probability (Eq. 5)")
 
     # Reward configuration
+    parser.add_argument("--training-phase", choices=("pickup", "full"), default="full")
+    parser.add_argument("--pickup-reward", choices=("progress", "dense", "staged"), default=None)
+    parser.add_argument("--pickup-progress-version", choices=("v1", "v2"), default=None,
+                        help="Select an existing progress reward version for a controlled comparison")
+    parser.add_argument("--pickup-lift-m", type=float, default=DEFAULT_PICKUP_LIFT_M)
+    parser.add_argument("--pickup-hold-steps", type=int, default=DEFAULT_PICKUP_HOLD_STEPS)
     parser.add_argument(
         "--reward-mode",
         choices=("repo", "paper_staged"),
@@ -88,9 +101,10 @@ def main():
         default=None,
     )
     parser.add_argument("--init-model", type=Path, help="Optional pretrained oc_td3.zip to fine-tune from")
+    parser.add_argument("--init-actor-only", action="store_true", help="Copy only the actor from --init-model")
     parser.add_argument(
         "--task",
-        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"),
+        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType", "ScrubCuttingBoard"),
         default="CloseFridge",
     )
     parser.add_argument(
@@ -110,23 +124,96 @@ def main():
     parser.add_argument("--obj-registries", nargs="+", choices=["lightwheel", "objaverse", "aigen"], default=None,
                         help="Asset distribution: loading defaults to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
-    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "LoadDishwasher" else ["lightwheel"])
+    args.obj_registries = args.obj_registries or (["objaverse", "lightwheel"] if args.task == "ScrubCuttingBoard" else (["objaverse"] if args.task == "LoadDishwasher" else ["lightwheel"]))
     from vla_rl.task_interfaces import TASK_HORIZONS, task_observation, task_diagnostics
 
-    args.horizon = args.horizon if args.horizon is not None else TASK_HORIZONS.get(args.task, 900)
-    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") and args.perturbation != "nominal":
+    args.pickup_reward = args.pickup_reward or "progress"
+    pickup_phase = args.training_phase == "pickup"
+    tuning_defaults = {
+        "gradient_steps": 2 if pickup_phase else 1,
+        "oc_actor_lr": 3e-5 if pickup_phase else 1e-5,
+        "oc_l2_reg": 0.01 if pickup_phase else 1.0,
+        "oc_critic_warmup": 1000 if pickup_phase else 2500,
+        "oc_offline_fraction": 0.1 if pickup_phase else 0.3,
+    }
+    for option, default in tuning_defaults.items():
+        if getattr(args, option) is None:
+            setattr(args, option, default)
+    fixed_horizon_pickup = args.pickup_reward != "progress"
+    if fixed_horizon_pickup and not pickup_phase:
+        parser.error("--pickup-reward dense or staged requires --training-phase pickup")
+    if args.pickup_progress_version is not None and (not pickup_phase or fixed_horizon_pickup):
+        parser.error("--pickup-progress-version requires progress pickup training")
+    if pickup_phase:
+        if args.task != "ScrubCuttingBoard":
+            parser.error("--training-phase pickup requires ScrubCuttingBoard")
+        if fixed_horizon_pickup:
+            if args.horizon not in (None, DEFAULT_PICKUP_HORIZON):
+                parser.error("Dense and staged pickup require a 350-step horizon")
+            args.terminate_on_success = False
+        elif not args.terminate_on_success:
+            parser.error("Progress pickup training requires --terminate-on-success")
+        args.include_gripper = True
+    if not args.include_gripper and (args.oc_gripper_explore_noise is not None or args.oc_gripper_noise_clip is not None):
+        parser.error("Gripper exploration options require gripper residual control")
+    if args.include_gripper:
+        if args.oc_gripper_explore_noise is None:
+            args.oc_gripper_explore_noise = 0.5 if pickup_phase else args.oc_explore_noise
+        if args.oc_gripper_noise_clip is None:
+            args.oc_gripper_noise_clip = 1.0 if pickup_phase else args.oc_noise_clip
+        if not 0 <= args.oc_gripper_explore_noise < float("inf"):
+            parser.error("--oc-gripper-explore-noise must be finite and nonnegative")
+        if not 0 <= args.oc_gripper_noise_clip < float("inf"):
+            parser.error("--oc-gripper-noise-clip must be finite and nonnegative")
+    if args.init_actor_only and args.init_model is None:
+        parser.error("--init-actor-only requires --init-model")
+    if args.horizon is None:
+        args.horizon = DEFAULT_PICKUP_HORIZON if pickup_phase else TASK_HORIZONS.get(args.task, 900)
+    if pickup_phase and (not 0 < args.pickup_lift_m < float("inf") or not 1 <= args.pickup_hold_steps <= args.horizon):
+        parser.error("Pickup lift must be finite and positive, and hold steps must fit within the horizon")
+    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType", "ScrubCuttingBoard") and args.perturbation != "nominal":
         parser.error("New task physics must be validated separately; only nominal is currently supported")
-    if args.reward_mode == "paper_staged" and args.task != "CloseFridge":
-        parser.error("--reward-mode paper_staged currently supports CloseFridge only")
+    if args.reward_mode == "paper_staged" and args.task not in ("CloseFridge", "ScrubCuttingBoard"):
+        parser.error("--reward-mode paper_staged currently supports CloseFridge and ScrubCuttingBoard only")
     if args.observation_mode is None:
         if args.task in ("CloseFridge", "OpenFridge"):
             args.observation_mode = "fridge_object_centric"
-        elif args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"):
+        elif args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType", "ScrubCuttingBoard"):
             args.observation_mode = "task_ground_truth"
         else:
             args.observation_mode = "proprio"
 
-
+    if args.task == "ScrubCuttingBoard":
+        from vla_rl.scrubbing import (
+            SCRUB_DENSE_REWARD, SCRUB_PICKUP_DENSE_REWARD, SCRUB_PICKUP_REWARD,
+            SCRUB_PICKUP_REWARD_V1, SCRUB_PICKUP_STAGED_REWARD, SCRUB_REWARD, SCRUB_SCHEMA,
+            validate_contract,
+        )
+        if args.observation_mode != "task_ground_truth":
+            parser.error("ScrubCuttingBoard requires task_ground_truth")
+        args.object_schema = SCRUB_SCHEMA
+        if args.pickup_reward == "staged":
+            args.reward_version = SCRUB_PICKUP_STAGED_REWARD
+        elif args.pickup_reward == "dense":
+            args.reward_version = SCRUB_PICKUP_DENSE_REWARD
+        elif pickup_phase:
+            args.reward_version = SCRUB_PICKUP_REWARD_V1 if args.pickup_progress_version == "v1" else SCRUB_PICKUP_REWARD
+        else:
+            args.reward_version = SCRUB_DENSE_REWARD if args.reward_mode == "paper_staged" else SCRUB_REWARD
+        if args.init_model is not None:
+            config = args.init_model.parent / "run_config.json"
+            if not config.exists():
+                parser.error("Scrubbing initialization requires run_config.json")
+            saved = json.loads(config.read_text(encoding="utf-8"))
+            args.checkpoint = args.checkpoint or saved.get("checkpoint")
+            if args.checkpoint:
+                args.checkpoint = str(Path(args.checkpoint).resolve())
+                if saved.get("checkpoint"):
+                    saved["checkpoint"] = str(Path(saved["checkpoint"]).resolve())
+            try:
+                validate_contract(saved, vars(args), actor_only=args.init_actor_only)
+            except ValueError as error:
+                parser.error(str(error))
     args.output = args.output.resolve()
     args.project_root = args.project_root.resolve()
     if args.init_model is not None:
@@ -145,8 +232,8 @@ def main():
         or args.openness_penalty < 0
         or args.oc_l2_reg < 0
         or args.oc_critic_warmup < 0
-        or args.oc_explore_noise < 0
-        or args.oc_noise_clip < 0
+        or not 0 <= args.oc_explore_noise < float("inf")
+        or not 0 <= args.oc_noise_clip < float("inf")
         or args.pose_sigma_p < 0
         or args.pose_sigma_q < 0
     ):
@@ -178,7 +265,7 @@ def main():
             parser.error("Install stable-baselines3==2.7.0 in the vla-rl environment first")
 
     # Resolve fixed-horizon requirement BEFORE building envs so RoboCasaEnv & ResidualEnv match.
-    if args.reward_mode == "paper_staged" and not args.staged_potential_based and args.terminate_on_success:
+    if not pickup_phase and args.reward_mode == "paper_staged" and not args.staged_potential_based and args.terminate_on_success:
         print(
             "[train_residual] Disabling terminate_on_success (including RoboCasaEnv early-success "
             "termination) for state-based paper_staged reward to prevent survival bias.",
@@ -345,17 +432,29 @@ def main():
             else:
                 object_obs = task_observation(args.task, args.observation_mode)
 
-            if args.reward_mode == "paper_staged":
-                staged_w = (
-                    args.staged_effective_action_weight
-                    if args.staged_potential_based
-                    else args.effective_action_weight
+            if pickup_phase:
+                from vla_rl.scrubbing import make_pickup_reward
+                reward_fn = make_pickup_reward(
+                    args.reward_version,
+                    action_weight=args.effective_action_weight,
+                    lift_m=args.pickup_lift_m,
+                    hold_steps=args.pickup_hold_steps,
                 )
-                reward_fn = StagedCloseFridgeReward(
-                    action_weight=staged_w,
-                    potential_based=args.staged_potential_based,
-                    gamma=args.gamma,
-                )
+            elif args.reward_mode == "paper_staged":
+                if args.task == "ScrubCuttingBoard":
+                    from vla_rl.scrubbing import ScrubbingDenseReward
+                    reward_fn = ScrubbingDenseReward(action_weight=args.effective_action_weight)
+                else:
+                    staged_w = (
+                        args.staged_effective_action_weight
+                        if args.staged_potential_based
+                        else args.effective_action_weight
+                    )
+                    reward_fn = StagedCloseFridgeReward(
+                        action_weight=staged_w,
+                        potential_based=args.staged_potential_based,
+                        gamma=args.gamma,
+                    )
             else:
                 reward_fn = make_reward(
                     args.task,
@@ -378,12 +477,15 @@ def main():
                 object_observation=object_obs,
                 diagnostics=task_diagnostics(args.task),
                 terminate_on_success=args.terminate_on_success,
+                terminate_on_pickup=pickup_phase,
+                include_gripper=args.include_gripper, gripper_scale=args.gripper_scale,
             )
             (args.output / "run_config.json").write_text(
                 json.dumps(
                     dict(
                         vars(args),
                         observation_dim=wrapped.observation_space.shape[0],
+                        action_dim=wrapped.action_space.shape[0],
                         checkpoint=str(checkpoint),
                     ),
                     indent=2,
@@ -404,6 +506,9 @@ def main():
                 pixels = [digest(raw)]
                 frames = [{k: v.copy() for k, v in raw["pixels"].items()}]
                 actions, states, successes, sparse_rewards = [], [raw["agent_pos"].copy()], [], []
+                pickup_successes = []
+                if pickup_phase:
+                    reward_fn.reset(env)
                 for _ in range(min(args.steps, args.horizon)):
                     action, _ = base.action(raw)
                     raw, sparse, done, trunc, info = env.step(action)
@@ -415,6 +520,12 @@ def main():
                     frames.append({k: v.copy() for k, v in raw["pixels"].items()})
                     successes.append(bool(info["is_success"]))
                     sparse_rewards.append(sparse)
+                    if pickup_phase:
+                        _, terms = reward_fn.step(env, successes[-1], np.zeros(wrapped.action_space.shape))
+                        pickup_successes.append(terms["pickup_success"])
+                        if successes[-1]:
+                            done = bool(info.get("done", False))
+                        done = done or (args.terminate_on_success and terms["pickup_success"])
                     if done or trunc:
                         break
                 original = wrapped._observation
@@ -451,7 +562,7 @@ def main():
                     np.testing.assert_array_equal(
                         wrapped.pending_action, action, err_msg=f"pending action mismatch at step {i}"
                     )
-                    obs, _, done, trunc, info = wrapped.step(np.zeros(6, np.float32))
+                    obs, _, done, trunc, info = wrapped.step(np.zeros(wrapped.action_space.shape[0], np.float32))
                     np.testing.assert_array_equal(info["executed_action"], action)
                     np.testing.assert_array_equal(env.unwrapped._env.env.sim.data.qpos, qpos[i + 1])
                     np.testing.assert_array_equal(env.unwrapped._env.env.sim.data.qvel, qvel[i + 1])
@@ -473,6 +584,8 @@ def main():
                             raise AssertionError(f"camera mismatch at step {i + 1}: {differences}")
                     assert info["is_success"] == successes[i]
                     assert info["sparse_reward"] == sparse_rewards[i]
+                    if pickup_phase:
+                        assert info["pickup_success"] == pickup_successes[i]
                 report = {
                     "mode": args.mode,
                     "compared_steps": len(actions),
@@ -518,31 +631,36 @@ def main():
                 monitored = Monitor(
                     EpisodeLogWrapper(PolicySeedWrapper(wrapped)),
                     str(args.output / "monitor.csv"),
-                    info_keywords=("is_success", "task_error"),
+                    info_keywords=("is_success", "task_error") + (("pickup_success",) if pickup_phase else ()),
                 )
 
+                exploration_sigma = np.full(wrapped.action_space.shape, args.oc_explore_noise, dtype=np.float32)
+                exploration_clip = np.full(wrapped.action_space.shape, args.oc_noise_clip, dtype=np.float32)
+                if args.include_gripper:
+                    exploration_sigma[-1] = args.oc_gripper_explore_noise
+                    exploration_clip[-1] = args.oc_gripper_noise_clip
                 action_noise = (
                     ClippedGaussianActionNoise(
-                        mean=np.zeros(6, dtype=np.float32),
-                        sigma=args.oc_explore_noise * np.ones(6, dtype=np.float32),
-                        clip_bound=args.oc_noise_clip,
+                        mean=np.zeros_like(exploration_sigma),
+                        sigma=exploration_sigma,
+                        clip_bound=exploration_clip,
                         seed=args.seed,
                     )
-                    if args.oc_explore_noise > 0
+                    if np.any(exploration_sigma)
                     else None
                 )
                 model = ObjectCentricResidualTD3(
                     "MlpPolicy",
                     monitored,
-                    residual_scale=args.scale,
+                    residual_scale=wrapped.scale.tolist() if args.include_gripper else args.scale,
                     actor_lr=args.oc_actor_lr,
                     critic_lr=args.oc_critic_lr,
                     l2_reg=args.oc_l2_reg,
                     critic_warmup_steps=args.oc_critic_warmup,
                     n_step=args.oc_n_step,
                     offline_fraction=args.oc_offline_fraction,
-                    arm_low=env.action_space.low[5:11],
-                    arm_high=env.action_space.high[5:11],
+                    arm_low=env.action_space.low[wrapped.action_slice],
+                    arm_high=env.action_space.high[wrapped.action_slice],
                     buffer_size=100_000,
                     learning_starts=args.learning_starts,
                     batch_size=args.batch_size,
@@ -560,17 +678,21 @@ def main():
                 )
                 if args.init_model is not None:
                     pretrained = ObjectCentricResidualTD3.load(str(args.init_model), device="cuda")
-                    if pretrained.observation_space.shape != wrapped.observation_space.shape:
-                        raise ValueError("Old model observation shape differs; train from scratch")
-                    model.policy.load_state_dict(pretrained.policy.state_dict())
+                    if pretrained.observation_space != model.observation_space:
+                        raise ValueError("Initialization checkpoint observation space differs")
+                    if pretrained.action_space != model.action_space:
+                        raise ValueError("Initialization checkpoint action space differs")
+                    if args.init_actor_only:
+                        model.actor.load_state_dict(pretrained.actor.state_dict())
+                        model.actor_target.load_state_dict(model.actor.state_dict())
+                    else:
+                        model.policy.load_state_dict(pretrained.policy.state_dict())
+                    del pretrained
 
                 actor_before = [p.detach().clone() for p in model.actor.parameters()]
                 model.set_logger(configure(str(args.output / "learner"), ["stdout", "csv"]))
-                model.learn(
-                    total_timesteps=args.steps,
-                    log_interval=1,
-                    callback=TrainingAudit(args.output, args.checkpoint_every),
-                )
+                audit = TrainingAudit(args.output, args.checkpoint_every)
+                model.learn(total_timesteps=args.steps, log_interval=1, callback=audit)
                 assert isinstance(model.replay_buffer, ReplayBuffer)
                 assert model._n_updates > 0, "run did not perform optimizer updates"
                 assert any(not torch.equal(a, b) for a, b in zip(actor_before, model.actor.parameters()))
@@ -601,12 +723,15 @@ def main():
                     "oc_n_step": args.oc_n_step,
                     "oc_offline_fraction": args.oc_offline_fraction,
                     "oc_explore_noise": args.oc_explore_noise,
+                    "oc_gripper_explore_noise": args.oc_gripper_explore_noise,
                     "oc_noise_clip": args.oc_noise_clip,
+                    "oc_gripper_noise_clip": args.oc_gripper_noise_clip,
                     "oc_policy_delay": args.oc_policy_delay,
                     "pose_sigma_p": args.pose_sigma_p,
                     "pose_sigma_q": args.pose_sigma_q,
                     "pose_dropout": args.pose_dropout,
                     "reward_mode": args.reward_mode,
+                    "training_phase": args.training_phase,
                     "staged_potential_based": args.staged_potential_based,
                     "action_weight": args.action_weight,
                     "effective_action_weight": args.effective_action_weight,
@@ -623,7 +748,15 @@ def main():
                     "train_seeds": args.train_seeds,
                     "episodes": len(model.ep_info_buffer),
                     "gamma": args.gamma,
+                    "include_gripper": args.include_gripper,
+                    "gripper_scale": args.gripper_scale,
                 }
+                if pickup_phase:
+                    report.update(
+                        pickup_reward=args.pickup_reward,
+                        reward_version=args.reward_version,
+                        pickup_success_rate=audit.pickup_success_rate,
+                    )
         (args.output / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report, indent=2))
     finally:

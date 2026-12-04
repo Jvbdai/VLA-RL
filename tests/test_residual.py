@@ -10,6 +10,7 @@ import gymnasium as gym
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from vla_rl.diagnostics import EpisodeDiagnostics
 from vla_rl.residual import ResidualEnv, compose_action
 from vla_rl.rewards import CloseFridgeReward
 
@@ -82,6 +83,39 @@ class ResidualTests(unittest.TestCase):
         np.testing.assert_array_equal(compose_action(base, np.zeros(6), .1,
                                                      np.full(12, -1), np.full(12, 1)), base)
 
+    def test_reports_gripper_command_flips_instead_of_raw_corrections(self):
+        env = self.make_env(include_gripper=True, gripper_scale=1.2)
+        env.reset()
+        audit = EpisodeDiagnostics()
+        residual = np.zeros(7)
+        residual[-1] = 0.5
+        _, _, _, _, info = env.step(residual)
+        self.assertTrue(info["gripper_command_flipped"])
+        audit.update(info)
+
+        residual[-1] = 0.1
+        _, _, _, _, info = env.step(residual)
+        self.assertFalse(info["gripper_command_flipped"])
+        audit.update(info)
+        summary = audit.summary()
+        self.assertEqual(summary["gripper_command_flips"], 1)
+        self.assertEqual(summary["gripper_open_to_closed_flips"], 1)
+        self.assertEqual(summary["gripper_closed_to_open_flips"], 0)
+        self.assertEqual(summary["gripper_command_flip_fraction"], 0.5)
+        self.assertEqual(summary["first_gripper_flip_step"], 1)
+        self.assertAlmostEqual(summary["base_gripper_min"], 0.1)
+        self.assertAlmostEqual(summary["base_gripper_max"], 0.2)
+
+    def test_negative_one_gripper_needs_enough_scale_to_cross_the_threshold(self):
+        for scale, flipped in ((1.2, False), (2.0, True)):
+            env = self.make_env(include_gripper=True, gripper_scale=scale)
+            env.base.action = lambda obs: (np.full(12, -1.0, dtype=np.float32), 0.0)
+            env.reset()
+            residual = np.zeros(7, dtype=np.float32)
+            residual[-1] = 1.0
+            _, _, _, _, info = env.step(residual)
+            self.assertEqual(info["gripper_command_flipped"], flipped)
+
     def test_observation_describes_current_pending_action_and_chunk(self):
         env = self.make_env()
         obs, _ = env.reset()
@@ -126,6 +160,49 @@ class ResidualTests(unittest.TestCase):
         self.assertTrue(term)
         self.assertFalse(trunc)
         self.assertAlmostEqual(reward, 10.5)
+
+    def test_pickup_termination_uses_reward_metric_after_step(self):
+        kitchen = KitchenStub()
+        original_step = kitchen.step
+
+        def step_with_native_success(action):
+            obs, sparse, terminated, truncated, info = original_step(action)
+            native_success = kitchen.time == 1
+            return obs, sparse, terminated or native_success, truncated, dict(info, is_success=native_success)
+
+        kitchen.step = step_with_native_success
+        provider = SimpleNamespace(
+            reset=lambda env: None,
+            step=lambda env, success, correction: (0.0, {"pickup_success": env.time == 2}),
+        )
+        env = ResidualEnv(kitchen, ChunkStub(), provider, horizon=2, terminate_on_pickup=True)
+        env.reset()
+        _, _, terminated, truncated, info = env.step(np.zeros(6))
+        self.assertFalse(terminated)
+        self.assertFalse(truncated)
+        self.assertTrue(info["is_success"])
+        self.assertFalse(info["pickup_success"])
+
+        _, _, terminated, truncated, info = env.step(np.zeros(6))
+        self.assertTrue(terminated)
+        self.assertFalse(truncated)
+        self.assertFalse(info["is_success"])
+        self.assertTrue(info["pickup_success"])
+
+    def test_fixed_horizon_pickup_preserves_success_without_early_termination(self):
+        kitchen = KitchenStub()
+        provider = SimpleNamespace(
+            reset=lambda env: None,
+            step=lambda env, success, correction: (1.0, {"pickup_success": env.time >= 10}),
+        )
+        env = ResidualEnv(kitchen, ChunkStub(), provider, horizon=350,
+                          terminate_on_pickup=True, terminate_on_success=False)
+        env.reset()
+        for step in range(1, 351):
+            _, _, terminated, truncated, info = env.step(np.zeros(6))
+            self.assertFalse(terminated)
+            self.assertEqual(truncated, step == 350)
+            self.assertEqual(info["pickup_success"], step >= 10)
 
     def test_invalid_actions_fail_before_simulator_step(self):
         env = self.make_env()

@@ -4,7 +4,7 @@ Success is always provided by the simulator, never inferred from these errors.
 """
 import numpy as np
 
-TASK_HORIZONS = {"LoadDishwasher": 1800, "CloseFridge": 900, "SlideDishwasherRack": 450, "RecycleBottlesByType": 2850}
+TASK_HORIZONS = {"ScrubCuttingBoard": 900, "LoadDishwasher": 1800, "CloseFridge": 900, "SlideDishwasherRack": 450, "RecycleBottlesByType": 2850}
 BOTTLES = ("bottle_plastic1", "bottle_plastic2", "bottle_plastic_middle",
            "bottle_glass1", "bottle_glass2", "bottle_glass_middle", "mystery_middle")
 
@@ -170,6 +170,11 @@ class TaskProgressReward:
 
 
 def task_observation(task, mode, **kwargs):
+    if task == "ScrubCuttingBoard":
+        if mode != "task_ground_truth":
+            raise ValueError("ScrubCuttingBoard requires task_ground_truth")
+        from vla_rl.scrubbing import ScrubbingObservation
+        return ScrubbingObservation()
     if mode == "proprio":
         return None
     if mode == "fridge_object_centric":
@@ -186,6 +191,9 @@ def task_observation(task, mode, **kwargs):
 
 
 def task_diagnostics(task):
+    if task == "ScrubCuttingBoard":
+        from vla_rl.scrubbing import scrubbing_state
+        return lambda env: scrubbing_state(kitchen_of(env))
     if task == "LoadDishwasher":
         return lambda env: loading_state(kitchen_of(env))
     if task == "CloseFridge":

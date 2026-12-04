@@ -67,7 +67,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--task",
-        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"),
+        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack",
+                 "LoadDishwasher", "RecycleBottlesByType", "ScrubCuttingBoard"),
         default="CloseFridge",
     )
     parser.add_argument(
@@ -115,9 +116,16 @@ def main():
     parser.add_argument("--policy-seeds", type=int, nargs="+", default=[0], help="Independent policy RNG seeds, crossed with simulator seeds")
     parser.add_argument("--repeats", type=int, default=1, help="Identical-seed reruns to measure nondeterminism")
     parser.add_argument("--episodes-per-seed", type=int, default=5)
-    parser.add_argument("--horizon", type=int, default=None, help="Defaults to task-specific registered horizon")
+    parser.add_argument("--horizon", type=int, default=None, help="Defaults to the checkpoint or task horizon")
+    parser.add_argument("--training-phase", choices=("pickup", "full"), default=None)
+    parser.add_argument("--pickup-reward", choices=("progress", "dense", "staged"), default=None,
+                        help="Defaults to the checkpoint's pickup reward, or progress for base VLA")
+    parser.add_argument("--pickup-lift-m", type=float, default=None)
+    parser.add_argument("--pickup-hold-steps", type=int, default=None)
     parser.add_argument("--terminate-on-success", action=argparse.BooleanOptionalAction, default=True, help="End episode immediately on task success")
     parser.add_argument("--scale", type=float, default=None)
+    parser.add_argument("--include-gripper", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--gripper-scale", type=float, default=None)
     parser.add_argument(
         "--observation-mode",
         choices=["proprio", "fridge_ground_truth", "fridge_object_centric", "task_ground_truth"],
@@ -132,7 +140,6 @@ def main():
     from vla_rl.perturbations import PerturbationSpec
     from vla_rl.task_interfaces import TASK_HORIZONS, task_diagnostics, task_observation
 
-    args.horizon = args.horizon if args.horizon is not None else TASK_HORIZONS.get(args.task, 900)
     physical_overrides = {
         k: getattr(args, k)
         for k in ("hinge_damping_scale", "hinge_frictionloss_add", "contact_friction_scale")
@@ -147,7 +154,8 @@ def main():
         except ValueError as error:
             parser.error(str(error))
         args.perturbation = "custom_physics"
-    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") and args.perturbation != "nominal":
+    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType",
+                     "ScrubCuttingBoard") and args.perturbation != "nominal":
         parser.error("New task physics must be validated separately; only nominal is currently supported")
 
     if not 0.0 <= args.pose_conf_threshold <= 1.0:
@@ -188,13 +196,74 @@ def main():
         elif args.scale is None or args.observation_mode is None:
             parser.error("Missing run_config.json: explicitly supply --scale and --observation-mode")
 
-    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "LoadDishwasher" else ["lightwheel"])
+    scrubbing = args.task == "ScrubCuttingBoard"
+    trained_phase = contract.get("training_phase", "full")
+    if scrubbing and contract and args.training_phase is not None and args.training_phase != trained_phase:
+        parser.error("--training-phase differs from the trained checkpoint contract")
+    args.training_phase = args.training_phase or trained_phase
+    pickup_phase = args.training_phase == "pickup"
+    if pickup_phase and not scrubbing:
+        parser.error("--training-phase pickup requires ScrubCuttingBoard")
+    if args.pickup_reward is not None and not pickup_phase:
+        parser.error("--pickup-reward requires --training-phase pickup")
+    args.reward_version = contract.get("reward_version")
+    if scrubbing:
+        from vla_rl.scrubbing import (
+            DEFAULT_PICKUP_HOLD_STEPS, DEFAULT_PICKUP_HORIZON, DEFAULT_PICKUP_LIFT_M,
+            PICKUP_REWARD_KINDS, SCRUB_DENSE_REWARD, SCRUB_PICKUP_DENSE_REWARD,
+            SCRUB_PICKUP_REWARD, SCRUB_PICKUP_STAGED_REWARD, STABLE_GRASP_HOLD_STEPS,
+            ScrubbingDenseReward, ScrubbingPickupTracker,
+            make_pickup_reward, validate_contract,
+        )
+
+        if pickup_phase:
+            checkpoint_reward = PICKUP_REWARD_KINDS.get(args.reward_version, "progress")
+            if contract and args.pickup_reward is not None and args.pickup_reward != checkpoint_reward:
+                parser.error("--pickup-reward differs from the trained checkpoint contract")
+            args.pickup_reward = args.pickup_reward or checkpoint_reward
+            if args.pickup_reward != "progress":
+                if args.horizon not in (None, DEFAULT_PICKUP_HORIZON):
+                    parser.error("Dense and staged pickup require a 350-step horizon")
+                args.horizon = DEFAULT_PICKUP_HORIZON
+                args.terminate_on_success = False
+            if args.reward_version is None:
+                args.reward_version = {
+                    "progress": SCRUB_PICKUP_REWARD,
+                    "dense": SCRUB_PICKUP_DENSE_REWARD,
+                    "staged": SCRUB_PICKUP_STAGED_REWARD,
+                }[args.pickup_reward]
+
+        if args.pickup_lift_m is None:
+            args.pickup_lift_m = contract.get("pickup_lift_m", DEFAULT_PICKUP_LIFT_M)
+        if args.pickup_hold_steps is None:
+            args.pickup_hold_steps = contract.get("pickup_hold_steps", DEFAULT_PICKUP_HOLD_STEPS)
+        if args.horizon is None:
+            args.horizon = contract.get(
+                "horizon", DEFAULT_PICKUP_HORIZON if pickup_phase else TASK_HORIZONS[args.task]
+            )
+        if not 0 < args.pickup_lift_m < float("inf") or args.pickup_hold_steps < 1:
+            parser.error("Pickup lift must be finite and positive, and hold steps must be positive")
+    if args.horizon is None:
+        args.horizon = TASK_HORIZONS.get(args.task, 900)
+
+    args.obj_registries = args.obj_registries or (["objaverse", "lightwheel"] if args.task == "ScrubCuttingBoard" else (["objaverse"] if args.task == "LoadDishwasher" else ["lightwheel"]))
     args.scale = 0.15 if args.scale is None else args.scale
+    args.include_gripper = bool(
+        contract.get("include_gripper", pickup_phase)) if args.include_gripper is None else args.include_gripper
+    args.gripper_scale = float(contract.get("gripper_scale", 2.0)) if args.gripper_scale is None else args.gripper_scale
     args.observation_mode = args.observation_mode or (
         "fridge_object_centric"
         if args.task in ("CloseFridge", "OpenFridge")
-        else ("task_ground_truth" if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType") else "proprio")
+        else ("task_ground_truth" if args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType", "ScrubCuttingBoard") else "proprio")
     )
+    if scrubbing:
+        if args.observation_mode != "task_ground_truth":
+            parser.error("ScrubCuttingBoard requires task_ground_truth")
+        if uses_residual:
+            try:
+                validate_contract(contract, vars(args))
+            except ValueError as error:
+                parser.error(str(error))
     if args.repeats < 1 or min(args.seeds + args.policy_seeds) < 0:
         parser.error("repeats must be positive and seeds nonnegative")
     if args.horizon < 1 or args.episodes_per_seed < 1 or not 0 <= args.scale <= 1:
@@ -291,15 +360,39 @@ def main():
         else:
             object_obs = task_observation(args.task, args.observation_mode)
 
+        pickup_tracker = None
+        if pickup_phase:
+            eval_reward = make_pickup_reward(
+                args.reward_version,
+                action_weight=contract.get("effective_action_weight", 0.0),
+                lift_m=args.pickup_lift_m,
+                hold_steps=args.pickup_hold_steps,
+            )
+        elif scrubbing and args.reward_version == SCRUB_DENSE_REWARD:
+            eval_reward = ScrubbingDenseReward(action_weight=contract.get("effective_action_weight", 0.0))
+        elif scrubbing:
+            eval_reward = make_reward(
+                args.task,
+                action_weight=contract.get("effective_action_weight", .001 / args.scale ** 2 if args.scale else .001),
+            )
+        else:
+            eval_reward = make_reward(args.task)
+
+        if scrubbing and not pickup_phase:
+            pickup_tracker = ScrubbingPickupTracker(args.pickup_lift_m, args.pickup_hold_steps)
+
         wrapped = ResidualEnv(
             env,
             vla,
-            make_reward(args.task),
+            eval_reward,
             scale=args.scale,
             horizon=args.horizon,
             object_observation=object_obs,
             diagnostics=task_diagnostics(args.task),
             terminate_on_success=args.terminate_on_success,
+            terminate_on_pickup=pickup_phase,
+            include_gripper=args.include_gripper,
+            gripper_scale=args.gripper_scale,
         )
 
         ep_frames = []
@@ -323,6 +416,8 @@ def main():
             model = ObjectCentricResidualTD3.load(str(args.model_path), device="cuda")
             if model.observation_space.shape != wrapped.observation_space.shape:
                 raise ValueError("Residual checkpoint observation shape does not match evaluation")
+            if model.action_space != wrapped.action_space:
+                raise ValueError("Residual checkpoint action space does not match evaluation")
 
         episodes = []
         t0 = time.time()
@@ -354,6 +449,10 @@ def main():
                 pose_rot_errors = []
                 ever_succeeded = False
                 first_success_step = None
+                first_pickup_step = None
+                first_stable_grasp_step = None
+                if pickup_tracker is not None:
+                    pickup_tracker.reset(env)
                 done = False
 
                 while not done:
@@ -365,7 +464,7 @@ def main():
                         pose_rot_errors.append(float(getattr(object_obs, "last_rot_error_rad", 0.0)))
 
                     if args.method == "base_vla":
-                        residual_action = np.zeros(6, dtype=np.float32)
+                        residual_action = np.zeros(wrapped.action_space.shape[0], dtype=np.float32)
                     else:
                         residual_action, _ = model.predict(obs, deterministic=True)
                     obs, reward, terminated, truncated, info = wrapped.step(residual_action)
@@ -377,6 +476,15 @@ def main():
                     if step_success and not ever_succeeded:
                         ever_succeeded = True
                         first_success_step = steps
+                    if scrubbing:
+                        pickup_terms = (
+                            pickup_tracker.step(info["diagnostics"])
+                            if pickup_tracker is not None else info["reward_terms"]
+                        )
+                        if pickup_terms["stable_grasp"] and first_stable_grasp_step is None:
+                            first_stable_grasp_step = steps
+                        if pickup_terms["pickup_success"] and first_pickup_step is None:
+                            first_pickup_step = steps
                     done = bool(terminated or truncated)
 
                 saved_video = None
@@ -430,6 +538,14 @@ def main():
                     "video": saved_video,
                     "diagnostics": diagnostic_summary.summary(),
                 }
+                if scrubbing:
+                    ep_record.update(
+                        **pickup_terms["pickup_diagnostics"],
+                        stable_grasp=first_stable_grasp_step is not None,
+                        stable_grasp_step=first_stable_grasp_step,
+                        pickup_success=first_pickup_step is not None,
+                        pickup_completion_steps=first_pickup_step,
+                    )
                 episodes.append(ep_record)
                 with (args.output / "episodes.jsonl").open("a", encoding="utf-8") as stream:
                     stream.write(json.dumps(ep_record) + "\n")
@@ -438,8 +554,9 @@ def main():
                     if args.pose_fault != "none" and mean_pose_conf is not None
                     else ""
                 )
+                pickup_msg = f", pickup_success={first_pickup_step is not None}" if scrubbing else ""
                 print(
-                    f"Episode seed={ep_seed}: success={ever_succeeded}, steps={steps}, "
+                    f"Episode seed={ep_seed}: success={ever_succeeded}{pickup_msg}, steps={steps}, "
                     f"reward={total_reward:.3f}, progress={total_progress:.3f}{fault_msg}",
                     flush=True,
                 )
@@ -463,6 +580,10 @@ def main():
             "horizon": args.horizon,
             "terminate_on_success": args.terminate_on_success,
             "scale": args.scale,
+            "include_gripper": args.include_gripper,
+            "gripper_scale": args.gripper_scale,
+            "object_schema": getattr(object_obs, "schema", None),
+            "reward_version": getattr(wrapped.reward_provider, "version", None),
             "observation_mode": args.observation_mode,
             "checkpoint": str(checkpoint),
             "instruction_override": args.instruction,
@@ -480,6 +601,16 @@ def main():
             "wall_time_s": round(time.time() - t0, 2),
             "episodes": episodes,
         }
+        if scrubbing:
+            summary.update(
+                training_phase=args.training_phase,
+                pickup_reward=args.pickup_reward,
+                pickup_lift_m=args.pickup_lift_m,
+                pickup_hold_steps=args.pickup_hold_steps,
+                stable_grasp_hold_steps=STABLE_GRASP_HOLD_STEPS,
+                stable_grasp_rate=round(float(np.mean([e["stable_grasp"] for e in episodes])), 4),
+                pickup_success_rate=round(float(np.mean([e["pickup_success"] for e in episodes])), 4),
+            )
         (args.output / "eval_report.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(json.dumps(summary, indent=2), flush=True)
     finally:

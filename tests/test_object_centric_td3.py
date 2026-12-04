@@ -116,6 +116,18 @@ class TestObjectCentricTD3(unittest.TestCase):
         self.assertLessEqual(float(np.max(np.abs(samples))), 0.5 + 1e-6)
         self.assertGreater(float(np.std(samples)), 0.1)
 
+    def test_gripper_exploration_can_exceed_arm_clip(self):
+        noise = ClippedGaussianActionNoise(
+            mean=np.zeros(7, dtype=np.float32),
+            sigma=np.full(7, 0.5, dtype=np.float32),
+            clip_bound=np.array([0.5] * 6 + [1.0], dtype=np.float32),
+            seed=42,
+        )
+        samples = np.stack([noise() for _ in range(200)])
+        self.assertLessEqual(float(np.abs(samples[:, :6]).max()), 0.5)
+        self.assertGreater(float(samples[:, -1].max()), 0.75)
+        self.assertLessEqual(float(np.abs(samples[:, -1]).max()), 1.0)
+
     def test_nstep_replay_buffer_returns_and_timeout(self):
         obs_space = gym.spaces.Box(-1.0, 1.0, shape=(4,), dtype=np.float32)
         act_space = gym.spaces.Box(-1.0, 1.0, shape=(2,), dtype=np.float32)

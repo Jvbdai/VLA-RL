@@ -10,13 +10,13 @@ sys.path.insert(0, str(ROOT/'src'))
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", choices=["SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"], required=True)
+    parser.add_argument("--task", choices=["SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType", "ScrubCuttingBoard"], required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=[200, 201])
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--obj-registries", nargs="+", choices=["lightwheel", "objaverse", "aigen"], default=None,
                         help="Asset distribution: loading defaults to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
-    args.obj_registries = args.obj_registries or (["objaverse"] if args.task == "LoadDishwasher" else ["lightwheel"])
+    args.obj_registries = args.obj_registries or (["objaverse", "lightwheel"] if args.task == "ScrubCuttingBoard" else (["objaverse"] if args.task == "LoadDishwasher" else ["lightwheel"]))
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     os.chdir(ROOT/'robocasa')

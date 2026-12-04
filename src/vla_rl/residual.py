@@ -6,23 +6,21 @@ import numpy as np
 
 
 def compose_action(base, residual, scale, low, high):
-    """Correct only arm indices 5:11. Zero is an exact identity, even at limits."""
+    """Correct arm indices 5:11 (or 5:12 with gripper). Zero is an exact identity, even at limits."""
     base = np.asarray(base, dtype=np.float32)
     residual = np.asarray(residual, dtype=np.float32)
     if base.shape != (12,) or not np.isfinite(base).all():
         raise ValueError("base action must have 12 finite components")
-    if residual.shape != (6,) or not np.isfinite(residual).all():
-        raise ValueError("residual must have six finite components")
+    if residual.ndim != 1 or residual.shape[0] not in (6, 7) or not np.isfinite(residual).all():
+        raise ValueError("residual must have six or seven finite components")
     if np.any(np.abs(residual) > 1):
         raise ValueError("residual must lie in [-1, 1]")
+    sl = slice(5, 5 + residual.shape[0])
     result = base.copy()
     delta = residual * scale
-    # Preserve zero corrections exactly; never clip the rest of the VLA action.
-    # A pretrained action can exceed the nominal Box. Preserve its baseline
-    # semantics while never extending that excursion or exceeding residual bounds.
-    corrected = np.clip(base[5:11] + delta, np.minimum(low[5:11], base[5:11]),
-                        np.maximum(high[5:11], base[5:11]))
-    result[5:11] = np.where(delta == 0, base[5:11], corrected)
+    corrected = np.clip(base[sl] + delta, np.minimum(low[sl], base[sl]),
+                        np.maximum(high[sl], base[sl]))
+    result[sl] = np.where(delta == 0, base[sl], corrected)
     return result
 
 
@@ -45,9 +43,19 @@ class ResidualEnv(gym.Wrapper):
         object_observation=None,
         diagnostics=None,
         terminate_on_success=True,
+        terminate_on_pickup=False,
+        include_gripper=False,
+        gripper_scale=2.0,
     ):
         super().__init__(env)
-        self.scale = np.broadcast_to(np.asarray(scale, np.float32), (6,)).copy()
+        self.include_gripper = bool(include_gripper)
+        act_dim = 7 if self.include_gripper else 6
+        self.action_slice = slice(5, 5 + act_dim)
+        scale_arr = np.asarray(scale, np.float32)
+        if self.include_gripper and scale_arr.ndim == 0:
+            self.scale = np.array([float(scale_arr)] * 6 + [float(gripper_scale)], dtype=np.float32)
+        else:
+            self.scale = np.broadcast_to(scale_arr, (act_dim,)).copy()
         if not np.isfinite(self.scale).all() or np.any(self.scale < 0):
             raise ValueError("scale must be finite and nonnegative")
         if type(horizon) is not int or horizon < 1:
@@ -56,7 +64,8 @@ class ResidualEnv(gym.Wrapper):
             raise ValueError("expected PandaOmron's 12-component action space")
         self.base, self.reward_provider, self.horizon = base, reward, horizon
         self.terminate_on_success = bool(terminate_on_success)
-        self.action_space = gym.spaces.Box(-1, 1, (6,), dtype=np.float32)
+        self.terminate_on_pickup = bool(terminate_on_pickup)
+        self.action_space = gym.spaces.Box(-1, 1, (act_dim,), dtype=np.float32)
         self.object_observation = object_observation
         self.diagnostics = diagnostics
         extra = 0 if object_observation is None else object_observation.size
@@ -101,14 +110,26 @@ class ResidualEnv(gym.Wrapper):
         raw, sparse, terminated, truncated, info = self.env.step(action)
         self._steps += 1
         success = bool(info.get("is_success", False))
-        terminated = bool(terminated or (self.terminate_on_success and success))
-        truncated = bool(truncated or (self._steps >= self.horizon and not terminated))
-        correction = action[5:11] - base_action[5:11]
+        correction = action[self.action_slice] - base_action[self.action_slice]
         reward, terms = self.reward_provider.step(self.env, success, correction)
+        info = dict(info, is_success=success)
+        if "pickup_success" in terms:
+            info["pickup_success"] = bool(terms["pickup_success"])
+        if self.terminate_on_pickup and success:
+            # RoboCasa folds native task success into its termination flag.
+            terminated = bool(info.get("done", False))
+        objective_success = info["pickup_success"] if self.terminate_on_pickup else success
+        terminated = bool(terminated or (self.terminate_on_success and objective_success))
+        truncated = bool(truncated or (self._steps >= self.horizon and not terminated))
         self._done = terminated or truncated
         info = dict(info, sparse_reward=float(sparse), reward_terms=terms,
                     base_action=base_action, executed_action=action.copy(),
                     residual_saturation_fraction=float(np.mean(np.abs(residual) >= .99)),
                     executed_correction_norm=float(np.linalg.norm(correction)),
                     diagnostics=self.diagnostics(self.env) if self.diagnostics is not None else {})
+        if self.include_gripper:
+            # RoboCasa switches the gripper command at 0.5 in the flat action.
+            base_closed = bool(base_action[11] >= 0.5)
+            info["base_gripper_closed"] = base_closed
+            info["gripper_command_flipped"] = bool(action[11] >= 0.5) != base_closed
         return self._observation(raw), float(reward), terminated, truncated, info
