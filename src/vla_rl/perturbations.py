@@ -1,8 +1,8 @@
 """Physical and visual domain perturbations for RoboCasa MuJoCo environments.
 
 Supports training-time physical randomization and held-out evaluation shifts across:
-- Hinge resistance (joint damping and frictionloss on fixture doors)
-- Contact friction (surface tangential/torsional/rolling friction on fixtures/grippers)
+- Hinge resistance (joint damping and frictionloss on fixture doors; dishwasher door + rack)
+- Contact friction (tangential friction on the task fixture, grippers, and LoadDishwasher dishes)
 - Lighting (ambient and diffuse intensity scaling + position shifts)
 - Surface appearance / texture (material/geom RGBA color and reflectance shifts)
 
@@ -122,6 +122,24 @@ class PerturbationWrapper(gym.Wrapper):
             model.light_ambient[:] = self._baseline["light_ambient"]
             model.light_pos[:] = self._baseline["light_pos"]
 
+    @staticmethod
+    def _task_fixture(kitchen):
+        """Manipulated fixture: `fxtr` (fridge tasks) or `dishwasher` (LoadDishwasher, SlideDishwasherRack)."""
+        fixture = getattr(kitchen, "fxtr", None)
+        return fixture if fixture is not None else getattr(kitchen, "dishwasher", None)
+
+    @staticmethod
+    def _task_object_names(kitchen):
+        """Manipulated objects whose contact friction is part of the task physics.
+
+        Only LoadDishwasher's cup/bowl are included; fridge tasks keep the original
+        fixture+gripper target set so existing CloseFridge results are unchanged.
+        """
+        if getattr(kitchen, "fxtr", None) is None and getattr(kitchen, "dishwasher", None) is not None:
+            objects = getattr(kitchen, "objects", {}) or {}
+            return [name for name in ("dish0", "dish1") if name in objects]
+        return []
+
     def _fixture_dof_indices(self, kitchen):
         sim = kitchen.sim
         if self._toaster:
@@ -137,6 +155,11 @@ class PerturbationWrapper(gym.Wrapper):
                 names = getattr(fxtr, attr, None)
                 if names:
                     joint_names.extend(names)
+        else:
+            dishwasher = getattr(kitchen, "dishwasher", None)
+            if dishwasher is not None:
+                # Door hinge and top-rack slide: resistance to closing and rack motion.
+                joint_names.extend(dishwasher._joint_names.values())
         dof_indices = []
         for name in set(joint_names):
             if name in sim.model.joint_names:
@@ -146,8 +169,8 @@ class PerturbationWrapper(gym.Wrapper):
         return sorted(set(dof_indices))
 
     def _contact_geom_indices(self, kitchen):
-        # Only the manipulated fixture and robot gripper; never floors, wheels,
-        # unrelated fixtures, or all scene contacts.
+        # Only the manipulated fixture, manipulated objects, and robot gripper;
+        # never floors, wheels, unrelated fixtures, or all scene contacts.
         if getattr(self, "_toaster", False):
             fixture = kitchen.toaster_oven
             model = kitchen.sim.model
@@ -168,10 +191,12 @@ class PerturbationWrapper(gym.Wrapper):
             if not door_geoms or not fingers:
                 raise ValueError("Toaster friction shift requires door and gripper contact geoms")
             return sorted(set(door_geoms + fingers))
-        fixture = getattr(kitchen, "fxtr", None)
+        fixture = PerturbationWrapper._task_fixture(kitchen)
         if fixture is None:
             raise ValueError("Contact perturbation requires an explicit task fixture")
         names = list(fixture.contact_geoms)
+        for obj_name in PerturbationWrapper._task_object_names(kitchen):
+            names.extend(kitchen.objects[obj_name].contact_geoms)
         for robot in kitchen.robots:
             for gripper in robot.gripper.values():
                 names.extend(gripper.contact_geoms)
