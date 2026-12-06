@@ -1,0 +1,1047 @@
+FOUND 18 RUN FOLDERS
+
+=== 1. RUN SUMMARIES ===
+Run                                          |  N | 1D |      Success |   Open |   Prog |  Steps |  Drops |  Conf | PosErr
+--------------------------------------------------------------------------------------------------------------------------
+eval-1door-base-heldout_dim_lighting         | 15 | 15 |  6/15 (40.0%) |  0.454 |   2.44 |  697.5 |    0.0 |  1.00 |  0.000
+eval-1door-base-heldout_high_resistance      | 15 | 15 |  2/15 (13.3%) |  0.625 |   1.58 |  838.1 |    0.0 |  1.00 |  0.000
+eval-1door-base-heldout_low_friction         | 15 | 15 |  7/15 (46.7%) |  0.433 |   2.54 |  744.1 |    0.0 |  1.00 |  0.000
+eval-1door-base-heldout_texture_tint         | 15 | 15 |  8/15 (53.3%) |  0.431 |   2.55 |  662.6 |    0.0 |  1.00 |  0.000
+eval-1door-base-nominal                      | 15 | 15 |  2/15 (13.3%) |  0.599 |   1.71 |  815.9 |    0.0 |  1.00 |  0.000
+eval-1door-nom-heldout_dim_lighting          | 15 | 15 |  7/15 (46.7%) |  0.195 |   3.73 |  751.7 |    0.0 |  1.00 |  0.000
+eval-1door-nom-heldout_high_resistance       | 15 | 15 |  2/15 (13.3%) |  0.496 |   2.22 |  872.1 |    0.0 |  1.00 |  0.000
+eval-1door-nom-heldout_low_friction          | 15 | 15 |  4/15 (26.7%) |  0.508 |   2.17 |  852.7 |    0.0 |  1.00 |  0.000
+eval-1door-nom-heldout_texture_tint          | 15 | 15 |  9/15 (60.0%) |  0.276 |   3.32 |  645.6 |    0.0 |  1.00 |  0.000
+eval-1door-nom-nominal                       | 15 | 15 |  5/15 (33.3%) |  0.384 |   2.78 |  843.7 |    0.0 |  1.00 |  0.000
+eval-1door-phys-fault-gated                  | 15 | 15 |  2/15 (13.3%) |  0.536 |   2.02 |  836.8 |  836.8 |  0.00 |  0.746
+eval-1door-phys-fault-silent                 | 15 | 15 |  5/15 (33.3%) |  0.478 |   2.31 |  782.3 |    0.0 |  0.95 |  0.748
+eval-1door-phys-fault-ungated                | 15 | 15 |  5/15 (33.3%) |  0.468 |   2.37 |  751.9 |    0.0 |  0.00 |  0.734
+eval-1door-phys-heldout_dim_lighting         | 15 | 15 |  5/15 (33.3%) |  0.308 |   3.16 |  742.3 |    0.0 |  1.00 |  0.000
+eval-1door-phys-heldout_high_resistance      | 15 | 15 |  6/15 (40.0%) |  0.447 |   2.47 |  754.7 |    0.0 |  1.00 |  0.000
+eval-1door-phys-heldout_low_friction         | 15 | 15 |  6/15 (40.0%) |  0.351 |   2.95 |  744.3 |    0.0 |  1.00 |  0.000
+eval-1door-phys-heldout_texture_tint         | 15 | 15 |  7/15 (46.7%) |  0.400 |   2.70 |  709.3 |    0.0 |  1.00 |  0.000
+eval-1door-phys-nominal                      | 15 | 15 |  7/15 (46.7%) |  0.332 |   3.04 |  682.5 |    0.0 |  1.00 |  0.000
+
+=== 2. PERTURBATION & MODEL CONTRACT CHECK ===
+eval-1door-base-heldout_dim_lighting: {"perturbation": "heldout_dim_lighting", "method": "base_vla", "pose_conf_threshold": null, "pose_fault": "none", "pose_conf_mode": null, "model_path": null, "sample_perturbation_params": {"preset": "heldout_dim_lighting", "hinge_dofs": [56, 59], "contact_geom_ids": [], "actual_damping": [1.0, 1.0], "actual_frictionloss": [1.0, 1.0], "actual_contact_friction": [], "damping_scale": 1.0, "frictionloss_add": 0.0, "contact_friction_scale": 1.0, "light_intensity_scale": 0.35, "color_shift_strength": 0.0, "physics_seed": 200000}}
+eval-1door-base-heldout_high_resistance: {"perturbation": "heldout_high_resistance", "method": "base_vla", "pose_conf_threshold": null, "pose_fault": "none", "pose_conf_mode": null, "model_path": null, "sample_perturbation_params": {"preset": "heldout_high_resistance", "hinge_dofs": [56, 59], "contact_geom_ids": [], "actual_damping": [3.0, 3.0], "actual_frictionloss": [2.5, 2.5], "actual_contact_friction": [], "damping_scale": 3.0, "frictionloss_add": 1.5, "contact_friction_scale": 1.0, "light_intensity_scale": 1.0, "color_shift_strength": 0.0, "physics_seed": 200000}}
+eval-1door-base-heldout_low_friction: {"perturbation": "heldout_low_friction", "method": "base_vla", "pose_conf_threshold": null, "pose_fault": "none", "pose_conf_mode": null, "model_path": null, "sample_perturbation_params": {"preset": "heldout_low_friction", "hinge_dofs": [56, 59], "contact_geom_ids": [67, 69, 70, 72, 73, 798, 799, 800, 801, 802, 803, 804, 805, 806, 807, 808, 809, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827, 838, 839, 840, 841, 842, 843, 844, 845, 846, 847, 848, 851, 852, 853, 854, 855, 856, 857, 858, 859, 860, 863, 864, 865, 866, 867, 868, 869, 870, 871, 872, 874, 875, 876, 877, 878, 879, 880, 881, 882, 883, 884, 885, 886, 887, 888, 889, 890, 891, 892, 893, 894, 895, 896, 897, 898, 899, 900, 901, 902, 903, 905, 906, 907, 908, 909, 910, 911, 912, 913, 914, 915, 916, 917, 918, 919, 920, 921, 922, 923, 924, 926, 927, 928, 929], "actual_damping": [1.0, 1.0], "actual_frictionloss": [1.0, 1.0], "actual_contact_friction": [[0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.7, 0.05, 0.0001], [0.35, 0.005, 0.0001], [0.7, 0.05, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001]], "damping_scale": 1.0, "frictionloss_add": 0.0, "contact_friction_scale": 0.35, "light_intensity_scale": 1.0, "color_shift_strength": 0.0, "physics_seed": 200000}}
+eval-1door-base-heldout_texture_tint: {"perturbation": "heldout_texture_tint", "method": "base_vla", "pose_conf_threshold": null, "pose_fault": "none", "pose_conf_mode": null, "model_path": null, "sample_perturbation_params": {"preset": "heldout_texture_tint", "hinge_dofs": [56, 59], "contact_geom_ids": [], "actual_damping": [1.0, 1.0], "actual_frictionloss": [1.0, 1.0], "actual_contact_friction": [], "damping_scale": 1.0, "frictionloss_add": 0.0, "contact_friction_scale": 1.0, "light_intensity_scale": 1.0, "color_shift_strength": 0.45, "physics_seed": 200000}}
+eval-1door-base-nominal: {"perturbation": "nominal", "method": "base_vla", "pose_conf_threshold": null, "pose_fault": "none", "pose_conf_mode": null, "model_path": null, "sample_perturbation_params": null}
+eval-1door-nom-heldout_dim_lighting: {"perturbation": "heldout_dim_lighting", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-nom\\td3_step_24000.zip", "sample_perturbation_params": {"preset": "heldout_dim_lighting", "hinge_dofs": [56, 59], "contact_geom_ids": [], "actual_damping": [1.0, 1.0], "actual_frictionloss": [1.0, 1.0], "actual_contact_friction": [], "damping_scale": 1.0, "frictionloss_add": 0.0, "contact_friction_scale": 1.0, "light_intensity_scale": 0.35, "color_shift_strength": 0.0, "physics_seed": 200000}}
+eval-1door-nom-heldout_high_resistance: {"perturbation": "heldout_high_resistance", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-nom\\td3_step_24000.zip", "sample_perturbation_params": {"preset": "heldout_high_resistance", "hinge_dofs": [56, 59], "contact_geom_ids": [], "actual_damping": [3.0, 3.0], "actual_frictionloss": [2.5, 2.5], "actual_contact_friction": [], "damping_scale": 3.0, "frictionloss_add": 1.5, "contact_friction_scale": 1.0, "light_intensity_scale": 1.0, "color_shift_strength": 0.0, "physics_seed": 200000}}
+eval-1door-nom-heldout_low_friction: {"perturbation": "heldout_low_friction", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-nom\\td3_step_24000.zip", "sample_perturbation_params": {"preset": "heldout_low_friction", "hinge_dofs": [56, 59], "contact_geom_ids": [67, 69, 70, 72, 73, 798, 799, 800, 801, 802, 803, 804, 805, 806, 807, 808, 809, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827, 838, 839, 840, 841, 842, 843, 844, 845, 846, 847, 848, 851, 852, 853, 854, 855, 856, 857, 858, 859, 860, 863, 864, 865, 866, 867, 868, 869, 870, 871, 872, 874, 875, 876, 877, 878, 879, 880, 881, 882, 883, 884, 885, 886, 887, 888, 889, 890, 891, 892, 893, 894, 895, 896, 897, 898, 899, 900, 901, 902, 903, 905, 906, 907, 908, 909, 910, 911, 912, 913, 914, 915, 916, 917, 918, 919, 920, 921, 922, 923, 924, 926, 927, 928, 929], "actual_damping": [1.0, 1.0], "actual_frictionloss": [1.0, 1.0], "actual_contact_friction": [[0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.7, 0.05, 0.0001], [0.35, 0.005, 0.0001], [0.7, 0.05, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001]], "damping_scale": 1.0, "frictionloss_add": 0.0, "contact_friction_scale": 0.35, "light_intensity_scale": 1.0, "color_shift_strength": 0.0, "physics_seed": 200000}}
+eval-1door-nom-heldout_texture_tint: {"perturbation": "heldout_texture_tint", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-nom\\td3_step_24000.zip", "sample_perturbation_params": {"preset": "heldout_texture_tint", "hinge_dofs": [56, 59], "contact_geom_ids": [], "actual_damping": [1.0, 1.0], "actual_frictionloss": [1.0, 1.0], "actual_contact_friction": [], "damping_scale": 1.0, "frictionloss_add": 0.0, "contact_friction_scale": 1.0, "light_intensity_scale": 1.0, "color_shift_strength": 0.45, "physics_seed": 200000}}
+eval-1door-nom-nominal: {"perturbation": "nominal", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-nom\\td3_step_24000.zip", "sample_perturbation_params": null}
+eval-1door-phys-fault-gated: {"perturbation": "nominal", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "wrong_object", "pose_conf_mode": "calibrated", "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-phys\\td3_step_24000.zip", "sample_perturbation_params": null}
+eval-1door-phys-fault-silent: {"perturbation": "nominal", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "wrong_object", "pose_conf_mode": "silent", "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-phys\\td3_step_24000.zip", "sample_perturbation_params": null}
+eval-1door-phys-fault-ungated: {"perturbation": "nominal", "method": "residual_td3", "pose_conf_threshold": null, "pose_fault": "wrong_object", "pose_conf_mode": "calibrated", "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-phys\\td3_step_24000.zip", "sample_perturbation_params": null}
+eval-1door-phys-heldout_dim_lighting: {"perturbation": "heldout_dim_lighting", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-phys\\td3_step_24000.zip", "sample_perturbation_params": {"preset": "heldout_dim_lighting", "hinge_dofs": [56, 59], "contact_geom_ids": [], "actual_damping": [1.0, 1.0], "actual_frictionloss": [1.0, 1.0], "actual_contact_friction": [], "damping_scale": 1.0, "frictionloss_add": 0.0, "contact_friction_scale": 1.0, "light_intensity_scale": 0.35, "color_shift_strength": 0.0, "physics_seed": 200000}}
+eval-1door-phys-heldout_high_resistance: {"perturbation": "heldout_high_resistance", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-phys\\td3_step_24000.zip", "sample_perturbation_params": {"preset": "heldout_high_resistance", "hinge_dofs": [56, 59], "contact_geom_ids": [], "actual_damping": [3.0, 3.0], "actual_frictionloss": [2.5, 2.5], "actual_contact_friction": [], "damping_scale": 3.0, "frictionloss_add": 1.5, "contact_friction_scale": 1.0, "light_intensity_scale": 1.0, "color_shift_strength": 0.0, "physics_seed": 200000}}
+eval-1door-phys-heldout_low_friction: {"perturbation": "heldout_low_friction", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-phys\\td3_step_24000.zip", "sample_perturbation_params": {"preset": "heldout_low_friction", "hinge_dofs": [56, 59], "contact_geom_ids": [67, 69, 70, 72, 73, 798, 799, 800, 801, 802, 803, 804, 805, 806, 807, 808, 809, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827, 838, 839, 840, 841, 842, 843, 844, 845, 846, 847, 848, 851, 852, 853, 854, 855, 856, 857, 858, 859, 860, 863, 864, 865, 866, 867, 868, 869, 870, 871, 872, 874, 875, 876, 877, 878, 879, 880, 881, 882, 883, 884, 885, 886, 887, 888, 889, 890, 891, 892, 893, 894, 895, 896, 897, 898, 899, 900, 901, 902, 903, 905, 906, 907, 908, 909, 910, 911, 912, 913, 914, 915, 916, 917, 918, 919, 920, 921, 922, 923, 924, 926, 927, 928, 929], "actual_damping": [1.0, 1.0], "actual_frictionloss": [1.0, 1.0], "actual_contact_friction": [[0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.7, 0.05, 0.0001], [0.35, 0.005, 0.0001], [0.7, 0.05, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001], [0.35, 0.005, 0.0001]], "damping_scale": 1.0, "frictionloss_add": 0.0, "contact_friction_scale": 0.35, "light_intensity_scale": 1.0, "color_shift_strength": 0.0, "physics_seed": 200000}}
+eval-1door-phys-heldout_texture_tint: {"perturbation": "heldout_texture_tint", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-phys\\td3_step_24000.zip", "sample_perturbation_params": {"preset": "heldout_texture_tint", "hinge_dofs": [56, 59], "contact_geom_ids": [], "actual_damping": [1.0, 1.0], "actual_frictionloss": [1.0, 1.0], "actual_contact_friction": [], "damping_scale": 1.0, "frictionloss_add": 0.0, "contact_friction_scale": 1.0, "light_intensity_scale": 1.0, "color_shift_strength": 0.45, "physics_seed": 200000}}
+eval-1door-phys-nominal: {"perturbation": "nominal", "method": "confidence_gate", "pose_conf_threshold": 0.5, "pose_fault": "none", "pose_conf_mode": null, "model_path": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\oc-td3-close-fridge-1door-phys\\td3_step_24000.zip", "sample_perturbation_params": null}
+
+=== 3. PAIRED COMPARISON REPORTS (vs_*.json) ===
+
+--- eval-1door-nom-heldout_dim_lighting/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-heldout_dim_lighting\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-nom-heldout_dim_lighting\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 3,
+  "base_success_rate": 0.4,
+  "candidate_success_rate": 0.4666666666666667,
+  "success_rate_delta": 0.06666666666666665,
+  "bootstrap_ci_95": [
+    -0.26666666666666666,
+    0.4
+  ],
+  "mcnemar_p_value": 1.0,
+  "counts": {
+    "both_pass": 3,
+    "rescues": 4,
+    "regressions": 3,
+    "both_fail": 5
+  },
+  "shared_success_steps": {
+    "base": 314.0,
+    "candidate": 368.3333333333333,
+    "delta_fraction": 0.17303609341825896
+  },
+  "mean_final_openness": {
+    "base": 0.45377364493002104,
+    "candidate": 0.19489902072241636
+  },
+  "mean_total_progress": {
+    "base": 2.435473333333334,
+    "candidate": 3.7298400000000007
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.06698046519359631,
+    "on_base_pass": 0.07072114327086011,
+    "on_base_fail": 0.06448667980875378
+  },
+  "rescues": [
+    [
+      200007,
+      0,
+      0
+    ],
+    [
+      200009,
+      0,
+      0
+    ],
+    [
+      200013,
+      0,
+      0
+    ],
+    [
+      200018,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200010,
+      0,
+      0
+    ],
+    [
+      201000,
+      0,
+      0
+    ],
+    [
+      201003,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-nom-heldout_high_resistance/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-heldout_high_resistance\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-nom-heldout_high_resistance\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 11,
+  "base_success_rate": 0.13333333333333333,
+  "candidate_success_rate": 0.13333333333333333,
+  "success_rate_delta": 0.0,
+  "bootstrap_ci_95": [
+    -0.26666666666666666,
+    0.26666666666666666
+  ],
+  "mcnemar_p_value": 1.0,
+  "counts": {
+    "both_pass": 0,
+    "rescues": 2,
+    "regressions": 2,
+    "both_fail": 11
+  },
+  "shared_success_steps": {
+    "base": null,
+    "candidate": null,
+    "delta_fraction": null
+  },
+  "mean_final_openness": {
+    "base": 0.6252659614598554,
+    "candidate": 0.4961266614946769
+  },
+  "mean_total_progress": {
+    "base": 1.5780133333333337,
+    "candidate": 2.2237066666666663
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.06495962997099325,
+    "on_base_pass": 0.07268754976180693,
+    "on_base_fail": 0.063770719233945
+  },
+  "rescues": [
+    [
+      200000,
+      0,
+      0
+    ],
+    [
+      200001,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200007,
+      0,
+      0
+    ],
+    [
+      201002,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-nom-heldout_low_friction/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-heldout_low_friction\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-nom-heldout_low_friction\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 9,
+  "base_success_rate": 0.4666666666666667,
+  "candidate_success_rate": 0.26666666666666666,
+  "success_rate_delta": -0.2,
+  "bootstrap_ci_95": [
+    -0.4666666666666667,
+    0.06666666666666667
+  ],
+  "mcnemar_p_value": 0.375,
+  "counts": {
+    "both_pass": 3,
+    "rescues": 1,
+    "regressions": 4,
+    "both_fail": 7
+  },
+  "shared_success_steps": {
+    "base": 466.3333333333333,
+    "candidate": 704.6666666666666,
+    "delta_fraction": 0.5110793423874196
+  },
+  "mean_final_openness": {
+    "base": 0.4331789341035101,
+    "candidate": 0.5076070667680008
+  },
+  "mean_total_progress": {
+    "base": 2.53846,
+    "candidate": 2.1663066666666664
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.06261868489000202,
+    "on_base_pass": 0.06536047731101029,
+    "on_base_fail": 0.060219616521619806
+  },
+  "rescues": [
+    [
+      200000,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200007,
+      0,
+      0
+    ],
+    [
+      200012,
+      0,
+      0
+    ],
+    [
+      200015,
+      0,
+      0
+    ],
+    [
+      201000,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-nom-heldout_texture_tint/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-heldout_texture_tint\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-nom-heldout_texture_tint\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 7,
+  "base_success_rate": 0.5333333333333333,
+  "candidate_success_rate": 0.6,
+  "success_rate_delta": 0.06666666666666665,
+  "bootstrap_ci_95": [
+    -0.26666666666666666,
+    0.4
+  ],
+  "mcnemar_p_value": 1.0,
+  "counts": {
+    "both_pass": 5,
+    "rescues": 4,
+    "regressions": 3,
+    "both_fail": 3
+  },
+  "shared_success_steps": {
+    "base": 395.6,
+    "candidate": 345.0,
+    "delta_fraction": -0.1279069767441861
+  },
+  "mean_final_openness": {
+    "base": 0.4312533998600525,
+    "candidate": 0.2762518611904715
+  },
+  "mean_total_progress": {
+    "base": 2.5480799999999997,
+    "candidate": 3.3230866666666667
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.06765963971256342,
+    "on_base_pass": 0.07484877172516968,
+    "on_base_fail": 0.059443488841013366
+  },
+  "rescues": [
+    [
+      200007,
+      0,
+      0
+    ],
+    [
+      200009,
+      0,
+      0
+    ],
+    [
+      200013,
+      0,
+      0
+    ],
+    [
+      202004,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200015,
+      0,
+      0
+    ],
+    [
+      200018,
+      0,
+      0
+    ],
+    [
+      201003,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-nom-nominal/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-nominal\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-nom-nominal\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 6,
+  "base_success_rate": 0.13333333333333333,
+  "candidate_success_rate": 0.3333333333333333,
+  "success_rate_delta": 0.19999999999999998,
+  "bootstrap_ci_95": [
+    -0.06666666666666667,
+    0.4666666666666667
+  ],
+  "mcnemar_p_value": 0.375,
+  "counts": {
+    "both_pass": 1,
+    "rescues": 4,
+    "regressions": 1,
+    "both_fail": 9
+  },
+  "shared_success_steps": {
+    "base": 264.0,
+    "candidate": 864.0,
+    "delta_fraction": 2.272727272727273
+  },
+  "mean_final_openness": {
+    "base": 0.5990347534428602,
+    "candidate": 0.3839653137617666
+  },
+  "mean_total_progress": {
+    "base": 1.7091600000000002,
+    "candidate": 2.784526666666667
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.06410370518773204,
+    "on_base_pass": 0.07826469515941831,
+    "on_base_fail": 0.061925091345934144
+  },
+  "rescues": [
+    [
+      200001,
+      0,
+      0
+    ],
+    [
+      200007,
+      0,
+      0
+    ],
+    [
+      200009,
+      0,
+      0
+    ],
+    [
+      200010,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200015,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-phys-fault-gated/vs_clean_phys.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-nominal\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-fault-gated\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 11,
+  "base_success_rate": 0.4666666666666667,
+  "candidate_success_rate": 0.13333333333333333,
+  "success_rate_delta": -0.33333333333333337,
+  "bootstrap_ci_95": [
+    -0.6,
+    -0.13333333333333333
+  ],
+  "mcnemar_p_value": 0.0625,
+  "counts": {
+    "both_pass": 2,
+    "rescues": 0,
+    "regressions": 5,
+    "both_fail": 8
+  },
+  "shared_success_steps": {
+    "base": 269.5,
+    "candidate": 426.0,
+    "delta_fraction": 0.5807050092764379
+  },
+  "mean_final_openness": {
+    "base": 0.3320207745318303,
+    "candidate": 0.5361812795435633
+  },
+  "mean_total_progress": {
+    "base": 3.0442333333333336,
+    "candidate": 2.02344
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.04155118103560478,
+    "on_base_pass": 0.04417181670326926,
+    "on_base_fail": 0.03925812482639837
+  },
+  "rescues": [],
+  "regressions": [
+    [
+      200007,
+      0,
+      0
+    ],
+    [
+      200010,
+      0,
+      0
+    ],
+    [
+      200018,
+      0,
+      0
+    ],
+    [
+      201000,
+      0,
+      0
+    ],
+    [
+      201003,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-phys-fault-gated/vs_ungated.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-fault-ungated\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-fault-gated\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 9,
+  "base_success_rate": 0.3333333333333333,
+  "candidate_success_rate": 0.13333333333333333,
+  "success_rate_delta": -0.19999999999999998,
+  "bootstrap_ci_95": [
+    -0.4,
+    0.0
+  ],
+  "mcnemar_p_value": 0.25,
+  "counts": {
+    "both_pass": 2,
+    "rescues": 0,
+    "regressions": 3,
+    "both_fail": 10
+  },
+  "shared_success_steps": {
+    "base": 453.0,
+    "candidate": 426.0,
+    "delta_fraction": -0.059602649006622516
+  },
+  "mean_final_openness": {
+    "base": 0.46766702926816717,
+    "candidate": 0.5361812795435633
+  },
+  "mean_total_progress": {
+    "base": 2.3660066666666664,
+    "candidate": 2.02344
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.04155118103560478,
+    "on_base_pass": 0.05121460670006785,
+    "on_base_fail": 0.036719468203373254
+  },
+  "rescues": [],
+  "regressions": [
+    [
+      200007,
+      0,
+      0
+    ],
+    [
+      201000,
+      0,
+      0
+    ],
+    [
+      202004,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-phys-fault-silent/vs_clean_phys.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-nominal\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-fault-silent\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 9,
+  "base_success_rate": 0.4666666666666667,
+  "candidate_success_rate": 0.3333333333333333,
+  "success_rate_delta": -0.13333333333333336,
+  "bootstrap_ci_95": [
+    -0.4,
+    0.13333333333333333
+  ],
+  "mcnemar_p_value": 0.625,
+  "counts": {
+    "both_pass": 4,
+    "rescues": 1,
+    "regressions": 3,
+    "both_fail": 7
+  },
+  "shared_success_steps": {
+    "base": 430.5,
+    "candidate": 553.75,
+    "delta_fraction": 0.2862950058072009
+  },
+  "mean_final_openness": {
+    "base": 0.3320207745318303,
+    "candidate": 0.47809394478258926
+  },
+  "mean_total_progress": {
+    "base": 3.0442333333333336,
+    "candidate": 2.3138666666666667
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.0444951585315534,
+    "on_base_pass": 0.04371522968277101,
+    "on_base_fail": 0.04517759627423799
+  },
+  "rescues": [
+    [
+      202004,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200010,
+      0,
+      0
+    ],
+    [
+      200018,
+      0,
+      0
+    ],
+    [
+      201003,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-phys-fault-ungated/vs_clean_phys.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-nominal\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-fault-ungated\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 7,
+  "base_success_rate": 0.4666666666666667,
+  "candidate_success_rate": 0.3333333333333333,
+  "success_rate_delta": -0.13333333333333336,
+  "bootstrap_ci_95": [
+    -0.4,
+    0.13333333333333333
+  ],
+  "mcnemar_p_value": 0.625,
+  "counts": {
+    "both_pass": 4,
+    "rescues": 1,
+    "regressions": 3,
+    "both_fail": 7
+  },
+  "shared_success_steps": {
+    "base": 430.5,
+    "candidate": 463.5,
+    "delta_fraction": 0.07665505226480836
+  },
+  "mean_final_openness": {
+    "base": 0.3320207745318303,
+    "candidate": 0.46766702926816717
+  },
+  "mean_total_progress": {
+    "base": 3.0442333333333336,
+    "candidate": 2.3660066666666664
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.043965079498224126,
+    "on_base_pass": 0.042632825343796275,
+    "on_base_fail": 0.04513080188334847
+  },
+  "rescues": [
+    [
+      202004,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200010,
+      0,
+      0
+    ],
+    [
+      200018,
+      0,
+      0
+    ],
+    [
+      201003,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-phys-heldout_dim_lighting/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-heldout_dim_lighting\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-heldout_dim_lighting\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 7,
+  "base_success_rate": 0.4,
+  "candidate_success_rate": 0.3333333333333333,
+  "success_rate_delta": -0.06666666666666671,
+  "bootstrap_ci_95": [
+    -0.3333333333333333,
+    0.2
+  ],
+  "mcnemar_p_value": 1.0,
+  "counts": {
+    "both_pass": 3,
+    "rescues": 2,
+    "regressions": 3,
+    "both_fail": 7
+  },
+  "shared_success_steps": {
+    "base": 315.6666666666667,
+    "candidate": 306.6666666666667,
+    "delta_fraction": -0.028511087645195353
+  },
+  "mean_final_openness": {
+    "base": 0.45377364493002104,
+    "candidate": 0.30802127818143654
+  },
+  "mean_total_progress": {
+    "base": 2.435473333333334,
+    "candidate": 3.1642333333333337
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.03766346686031528,
+    "on_base_pass": 0.03965955534272555,
+    "on_base_fail": 0.036332741205375094
+  },
+  "rescues": [
+    [
+      200007,
+      0,
+      0
+    ],
+    [
+      200012,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200010,
+      0,
+      0
+    ],
+    [
+      200015,
+      0,
+      0
+    ],
+    [
+      201003,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-phys-heldout_high_resistance/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-heldout_high_resistance\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-heldout_high_resistance\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 11,
+  "base_success_rate": 0.13333333333333333,
+  "candidate_success_rate": 0.4,
+  "success_rate_delta": 0.2666666666666667,
+  "bootstrap_ci_95": [
+    0.06666666666666667,
+    0.5333333333333333
+  ],
+  "mcnemar_p_value": 0.125,
+  "counts": {
+    "both_pass": 2,
+    "rescues": 4,
+    "regressions": 0,
+    "both_fail": 9
+  },
+  "shared_success_steps": {
+    "base": 436.0,
+    "candidate": 630.0,
+    "delta_fraction": 0.44495412844036697
+  },
+  "mean_final_openness": {
+    "base": 0.6252659614598554,
+    "candidate": 0.44688108140626265
+  },
+  "mean_total_progress": {
+    "base": 1.5780133333333337,
+    "candidate": 2.469933333333333
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.03877939501576613,
+    "on_base_pass": 0.06905099140813475,
+    "on_base_fail": 0.03412222634001712
+  },
+  "rescues": [
+    [
+      200001,
+      0,
+      0
+    ],
+    [
+      200010,
+      0,
+      0
+    ],
+    [
+      200018,
+      0,
+      0
+    ],
+    [
+      201003,
+      0,
+      0
+    ]
+  ],
+  "regressions": []
+}
+
+--- eval-1door-phys-heldout_low_friction/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-heldout_low_friction\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-heldout_low_friction\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 9,
+  "base_success_rate": 0.4666666666666667,
+  "candidate_success_rate": 0.4,
+  "success_rate_delta": -0.06666666666666665,
+  "bootstrap_ci_95": [
+    -0.3333333333333333,
+    0.2
+  ],
+  "mcnemar_p_value": 1.0,
+  "counts": {
+    "both_pass": 4,
+    "rescues": 2,
+    "regressions": 3,
+    "both_fail": 6
+  },
+  "shared_success_steps": {
+    "base": 573.5,
+    "candidate": 522.5,
+    "delta_fraction": -0.08892763731473409
+  },
+  "mean_final_openness": {
+    "base": 0.4331789341035101,
+    "candidate": 0.3506210644030593
+  },
+  "mean_total_progress": {
+    "base": 2.53846,
+    "candidate": 2.95124
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.03963064415442511,
+    "on_base_pass": 0.042057583286667484,
+    "on_base_fail": 0.03750707241371304
+  },
+  "rescues": [
+    [
+      200000,
+      0,
+      0
+    ],
+    [
+      200018,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200012,
+      0,
+      0
+    ],
+    [
+      200015,
+      0,
+      0
+    ],
+    [
+      201000,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-phys-heldout_texture_tint/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-heldout_texture_tint\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-heldout_texture_tint\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 10,
+  "base_success_rate": 0.5333333333333333,
+  "candidate_success_rate": 0.4666666666666667,
+  "success_rate_delta": -0.06666666666666665,
+  "bootstrap_ci_95": [
+    -0.26666666666666666,
+    0.13333333333333333
+  ],
+  "mcnemar_p_value": 1.0,
+  "counts": {
+    "both_pass": 6,
+    "rescues": 1,
+    "regressions": 2,
+    "both_fail": 6
+  },
+  "shared_success_steps": {
+    "base": 393.3333333333333,
+    "candidate": 426.8333333333333,
+    "delta_fraction": 0.08516949152542373
+  },
+  "mean_final_openness": {
+    "base": 0.4312533998600525,
+    "candidate": 0.39994469013421796
+  },
+  "mean_total_progress": {
+    "base": 2.5480799999999997,
+    "candidate": 2.7046200000000002
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.04145021122378653,
+    "on_base_pass": 0.04193253095357008,
+    "on_base_fail": 0.04089898867546249
+  },
+  "rescues": [
+    [
+      202004,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200015,
+      0,
+      0
+    ],
+    [
+      200018,
+      0,
+      0
+    ]
+  ]
+}
+
+--- eval-1door-phys-nominal/vs_base.json ---
+{
+  "base": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-base-nominal\\episodes.jsonl",
+  "candidate": "C:\\Users\\redhi\\OneDrive\\Desktop\\Coding\\690k\\VLA-RL\\runs\\eval-1door-phys-nominal\\episodes.jsonl",
+  "paired_episodes": 15,
+  "identical_initial_state": 15,
+  "identical_initial_model": 11,
+  "base_success_rate": 0.13333333333333333,
+  "candidate_success_rate": 0.4666666666666667,
+  "success_rate_delta": 0.33333333333333337,
+  "bootstrap_ci_95": [
+    0.0,
+    0.6
+  ],
+  "mcnemar_p_value": 0.125,
+  "counts": {
+    "both_pass": 1,
+    "rescues": 6,
+    "regressions": 1,
+    "both_fail": 7
+  },
+  "shared_success_steps": {
+    "base": 264.0,
+    "candidate": 249.0,
+    "delta_fraction": -0.056818181818181816
+  },
+  "mean_final_openness": {
+    "base": 0.5990347534428602,
+    "candidate": 0.3320207745318303
+  },
+  "mean_total_progress": {
+    "base": 1.7091600000000002,
+    "candidate": 3.0442333333333336
+  },
+  "candidate_saturation": 0.0,
+  "candidate_correction_norm": {
+    "all": 0.03801441364908871,
+    "on_base_pass": 0.046424592477462716,
+    "on_base_fail": 0.03672053998318502
+  },
+  "rescues": [
+    [
+      200001,
+      0,
+      0
+    ],
+    [
+      200007,
+      0,
+      0
+    ],
+    [
+      200010,
+      0,
+      0
+    ],
+    [
+      200018,
+      0,
+      0
+    ],
+    [
+      201000,
+      0,
+      0
+    ],
+    [
+      201003,
+      0,
+      0
+    ]
+  ],
+  "regressions": [
+    [
+      200015,
+      0,
+      0
+    ]
+  ]
+}
+
+=== 4. PER-SEED PASS/FAIL MATRIX (1=PASS, 0=fail) ===
+Run                                          | 000 001 007 008 009 010 012 013 015 018 000 002 003 004 004
+eval-1door-base-heldout_dim_lighting         |   0   1   0   0   0   1   0   0   1   0   1   1   1   0   0
+eval-1door-base-heldout_high_resistance      |   0   0   1   0   0   0   0   0   0   0   0   1   0   0   0
+eval-1door-base-heldout_low_friction         |   0   1   1   0   0   0   1   0   1   0   1   1   1   0   0
+eval-1door-base-heldout_texture_tint         |   1   1   0   0   0   1   0   0   1   1   1   1   1   0   0
+eval-1door-base-nominal                      |   0   0   0   0   0   0   0   0   1   0   0   1   0   0   0
+eval-1door-nom-heldout_dim_lighting          |   0   1   1   0   1   0   0   1   1   1   0   1   0   0   0
+eval-1door-nom-heldout_high_resistance       |   1   1   0   0   0   0   0   0   0   0   0   0   0   0   0
+eval-1door-nom-heldout_low_friction          |   1   1   0   0   0   0   0   0   0   0   0   1   1   0   0
+eval-1door-nom-heldout_texture_tint          |   1   1   1   0   1   1   0   1   0   0   1   1   0   0   1
+eval-1door-nom-nominal                       |   0   1   1   0   1   1   0   0   0   0   0   1   0   0   0
+eval-1door-phys-fault-gated                  |   0   1   0   0   0   0   0   0   0   0   0   1   0   0   0
+eval-1door-phys-fault-silent                 |   0   1   1   0   0   0   0   0   0   0   1   1   0   0   1
+eval-1door-phys-fault-ungated                |   0   1   1   0   0   0   0   0   0   0   1   1   0   0   1
+eval-1door-phys-heldout_dim_lighting         |   0   1   1   0   0   0   1   0   0   0   1   1   0   0   0
+eval-1door-phys-heldout_high_resistance      |   0   1   1   0   0   1   0   0   0   1   0   1   1   0   0
+eval-1door-phys-heldout_low_friction         |   1   1   1   0   0   0   0   0   0   1   0   1   1   0   0
+eval-1door-phys-heldout_texture_tint         |   1   1   0   0   0   1   0   0   0   0   1   1   1   0   1
+eval-1door-phys-nominal                      |   0   1   1   0   0   1   0   0   0   1   1   1   1   0   0
