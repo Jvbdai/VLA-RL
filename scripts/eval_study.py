@@ -67,7 +67,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--task",
-        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard"),
+        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard", "CloseToasterOvenDoor"),
         default="CloseFridge",
     )
     parser.add_argument(
@@ -140,8 +140,8 @@ def main():
     }
     custom_spec = None
     if physical_overrides:
-        if args.task != "CloseFridge" or args.perturbation != "nominal":
-            parser.error("Explicit physics levels currently require CloseFridge and --perturbation nominal")
+        if args.task not in ("CloseFridge", "CloseToasterOvenDoor") or args.perturbation != "nominal":
+            parser.error("Explicit physics levels require CloseFridge or CloseToasterOvenDoor and --perturbation nominal")
         try:
             custom_spec = PerturbationSpec(name="custom_physics", **physical_overrides)
         except ValueError as error:
@@ -193,7 +193,7 @@ def main():
     args.observation_mode = args.observation_mode or (
         "fridge_object_centric"
         if args.task in ("CloseFridge", "OpenFridge")
-        else ("task_ground_truth" if args.task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard") else "proprio")
+        else ("task_ground_truth" if args.task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard", "CloseToasterOvenDoor") else "proprio")
     )
     if args.repeats < 1 or min(args.seeds + args.policy_seeds) < 0:
         parser.error("repeats must be positive and seeds nonnegative")
@@ -245,7 +245,8 @@ def main():
                 terminated = bool(info.get("done", False))
             return obs, reward, terminated, truncated, info
 
-    base_env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon, obj_registries=tuple(args.obj_registries))
+    base_env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon, obj_registries=tuple(args.obj_registries),
+                            split="target" if args.task == "CloseToasterOvenDoor" else None)
     env = (
         PerturbationWrapper(base_env, custom_spec or PRESETS[args.perturbation])
         if args.perturbation != "nominal"
@@ -294,7 +295,9 @@ def main():
         wrapped = ResidualEnv(
             env,
             vla,
-            make_reward(args.task),
+            make_reward(args.task, action_weight=contract["effective_action_weight"])
+            if args.task == "CloseToasterOvenDoor" and "effective_action_weight" in contract
+            else make_reward(args.task),
             scale=args.scale,
             horizon=args.horizon,
             object_observation=object_obs,
@@ -410,6 +413,8 @@ def main():
                     "steps": steps,
                     "total_reward": round(total_reward, 4),
                     "total_progress": round(total_progress, 4),
+                    **({"hand_acceleration_rms_m_s2": info["reward_terms"]["hand_acceleration_rms_m_s2"]}
+                       if args.task == "CloseToasterOvenDoor" else {}),
                     "initial_openness": initial_openness,
                     "final_openness": info["reward_terms"].get("door_openness"),
                     "final_task_error": info["reward_terms"].get(

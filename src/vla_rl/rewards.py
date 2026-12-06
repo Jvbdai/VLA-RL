@@ -551,6 +551,9 @@ def make_reward(
     max_door_weight: float = 0.0,
     closure_power: float = 1.0,
 ):
+    if task == "CloseToasterOvenDoor":
+        from vla_rl.task_interfaces import ToasterDoorReward
+        return ToasterDoorReward(action_weight)
     if task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard"):
         from vla_rl.task_interfaces import TaskProgressReward
         return TaskProgressReward(task, action_weight)

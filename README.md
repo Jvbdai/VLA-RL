@@ -12,6 +12,26 @@ TD3, and SmolVLA plus physics-randomized residual TD3. The contribution must be
 a measured experimental finding. Combining these existing methods or measuring
 harmful corrections is not itself a novelty claim.
 
+## Toaster-door closing study
+
+**Frozen-policy baseline across scenes.** In nominal physics, frozen SmolVLA closed the toaster door in **2/30 episodes (6.7%)** across scene seeds 1000–1029. Seeds 1004 and 1011 succeeded. We selected scene 1011 for single-scene residual training after observing a successful push against the door.
+
+**Matched baseline on scene 1011.** With the initial simulator state fixed and policy seeds 210–239 varied, frozen SmolVLA closed the door in **1/30** trials and SmolVLA with nominal-trained TD3 closed it in **12/30**. Both succeeded on policy seed 226. TD3 closed the door on 11 additional trials.
+
+**Environmental changes on scene 1011.** Each cell reports successful closures out of 15 and mean final door openness (0 is closed). Each method used the same policy seeds 210–224, target split, 450-step limit, and native RoboCasa success criterion. The nominal row reuses that subset of the matched trials for the frozen and nominal-trained policies. The frozen policy's sole success in the full matched run was outside this subset.
+
+| Condition | Frozen SmolVLA | SmolVLA + nominal-trained TD3 | SmolVLA + physics-trained TD3 |
+|---|---:|---:|---:|
+| Nominal | 0/15 · 1.000 | 6/15 · 0.485 | 1/15 · 0.771 |
+| High hinge resistance | 0/15 · 1.000 | 4/15 · 0.467 | 0/15 · 0.780 |
+| Low contact friction | 0/15 · 1.000 | 5/15 · 0.546 | 0/15 · 0.844 |
+| Dim lighting | 0/15 · 1.000 | 3/15 · 0.651 | 0/15 · 0.820 |
+| Texture tint | 0/15 · 0.936 | 6/15 · 0.363 | 2/15 · 0.701 |
+
+Across the four changed conditions, nominal-trained TD3 closed the door in **18/60** trials, physics-trained TD3 in **2/60**, and frozen SmolVLA in **0/60**. Nominal-trained TD3 also achieved the lowest mean final openness in all five conditions. These results characterize the selected checkpoints on one training scene. Generalization to other toaster placements remains untested.
+
+The residual observes door pose relative to the hand, hinge velocity, and openness. It applies bounded corrections to the six arm-action components. Training rewards progress toward closure and native success, and penalizes large corrections and abrupt changes. The physics-trained run varies toaster-hinge damping, hinge friction loss, and contact friction on the door and gripper at reset. The single-scene tuning entry point is [tune_toaster_1011.py](scripts/tune_toaster_1011.py). The matrix uses [eval_study.py](scripts/eval_study.py) with one episode per scene seed and an explicit list of policy seeds.
+
 ## Dishwasher tasks
 
 Use **`LoadDishwasher`** for the dishwasher experiment with frozen SmolVLA plus

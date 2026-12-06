@@ -5,6 +5,7 @@ Success is always provided by the simulator, never inferred from these errors.
 import numpy as np
 
 TASK_HORIZONS = {
+    "CloseToasterOvenDoor": 450,
     "LoadDishwasher": 1800,
     "CloseFridge": 900,
     "SlideDishwasherRack": 450,
@@ -138,6 +139,63 @@ def scrubbing_state(kitchen):
         "sponge_to_board_m": sponge_to_board,
         "scrubbing_error": float(error),
     }
+
+
+class ToasterDoorObservation:
+    size = 14
+    schema = "toaster_door_ground_truth_v1"
+
+    def __call__(self, env):
+        kitchen = kitchen_of(env)
+        fixture = kitchen.toaster_oven
+        name = fixture._joint_names["door"]
+        joint = kitchen.sim.model.joint_name2id(name)
+        pose = relative_body_pose(kitchen, kitchen.sim.model.jnt_bodyid[joint], *hand_frame(kitchen))
+        openness = fixture.get_joint_state(kitchen, [name])[name]
+        return np.concatenate((pose, [openness, kitchen.sim.data.get_joint_qvel(name)])).astype(np.float32)
+
+
+class ToasterDoorReward:
+    """Reward closing progress and discourage abrupt changes in the arm correction."""
+
+    def __init__(self, action_weight):
+        self.action_weight = action_weight
+
+    def openness(self, env):
+        kitchen = kitchen_of(env)
+        fixture = kitchen.toaster_oven
+        name = fixture._joint_names["door"]
+        return float(fixture.get_joint_state(kitchen, [name])[name])
+
+    def reset(self, env):
+        self.previous = self.openness(env)
+        self.previous_correction = np.zeros(6)
+        self.bonus_paid = False
+        self.last_hand = hand_frame(kitchen_of(env))[0].copy()
+        self.last_displacement = None
+        self.acceleration_sq_sum = 0.
+        self.acceleration_samples = 0
+
+    def step(self, env, success, correction):
+        current = self.openness(env)
+        progress = 5.0 * (self.previous - current)
+        bonus = 10.0 * bool(success and not self.bonus_paid)
+        cost = -self.action_weight * float(np.square(correction).sum())
+        change_cost = -self.action_weight * float(np.square(correction - self.previous_correction).sum())
+        kitchen = kitchen_of(env)
+        hand = hand_frame(kitchen)[0].copy()
+        displacement = hand - self.last_hand
+        if self.last_displacement is not None:
+            acceleration = (displacement - self.last_displacement) * kitchen.control_freq ** 2
+            self.acceleration_sq_sum += float(acceleration @ acceleration)
+            self.acceleration_samples += 1
+        self.last_hand, self.last_displacement = hand, displacement
+        self.previous, self.previous_correction = current, correction.copy()
+        self.bonus_paid = self.bonus_paid or bool(success)
+        terms = dict(task_error=current, door_openness=current, progress=progress,
+                     success_bonus=bonus, residual_cost=cost, correction_change_cost=change_cost,
+                     hand_acceleration_rms_m_s2=(self.acceleration_sq_sum / max(1, self.acceleration_samples)) ** .5)
+        return progress + bonus + cost + change_cost, terms
 
 
 class RackObservation:
@@ -312,6 +370,7 @@ def task_observation(task, mode, **kwargs):
     if mode != "task_ground_truth":
         raise ValueError("Non-fridge tasks require task_ground_truth or proprio")
     return {
+        "CloseToasterOvenDoor": ToasterDoorObservation,
         "LoadDishwasher": LoadingObservation,
         "SlideDishwasherRack": RackObservation,
         "ScrubCuttingBoard": ScrubbingObservation,
