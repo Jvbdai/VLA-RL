@@ -554,7 +554,7 @@ def make_reward(
     if task == "CloseToasterOvenDoor":
         from vla_rl.task_interfaces import ToasterDoorReward
         return ToasterDoorReward(action_weight)
-    if task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"):
+    if task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard"):
         from vla_rl.task_interfaces import TaskProgressReward
         return TaskProgressReward(task, action_weight)
     if task not in REWARD_BY_TASK:
