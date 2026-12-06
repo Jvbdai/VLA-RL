@@ -90,7 +90,7 @@ def main():
     parser.add_argument("--init-model", type=Path, help="Optional pretrained oc_td3.zip to fine-tune from")
     parser.add_argument(
         "--task",
-        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"),
+        choices=("CloseFridge", "OpenFridge", "OpenCabinet", "PlaceDishInSink", "SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType", "CloseToasterOvenDoor"),
         default="CloseFridge",
     )
     parser.add_argument(
@@ -121,7 +121,7 @@ def main():
     if args.observation_mode is None:
         if args.task in ("CloseFridge", "OpenFridge"):
             args.observation_mode = "fridge_object_centric"
-        elif args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType"):
+        elif args.task in ("SlideDishwasherRack", "LoadDishwasher", "RecycleBottlesByType", "CloseToasterOvenDoor"):
             args.observation_mode = "task_ground_truth"
         else:
             args.observation_mode = "proprio"
@@ -226,7 +226,8 @@ def main():
                 terminated = bool(info.get("done", False))
             return obs, reward, terminated, truncated, info
 
-    env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon, obj_registries=tuple(args.obj_registries))
+    env = SeededRoboCasaEnv(task=args.task, episode_length=args.horizon, obj_registries=tuple(args.obj_registries),
+                            split="target" if args.task == "CloseToasterOvenDoor" else None)
     if args.perturbation != "nominal":
         env = PerturbationWrapper(env, PRESETS[args.perturbation])
 

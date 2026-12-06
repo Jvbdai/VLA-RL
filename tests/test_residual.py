@@ -285,5 +285,41 @@ class MultiTaskAndPerturbationTests(unittest.TestCase):
         wrapped.reset(seed=1)
         self.assertAlmostEqual(base_env._env.env.sim.model.dof_damping[1], 6.0)
 
+    def test_toaster_randomization_targets_door_and_replays_seeds(self):
+        from types import SimpleNamespace as NS
+        import gymnasium as gym
+        from vla_rl.perturbations import PRESETS, PerturbationWrapper
+
+        class Env(gym.Env):
+            task = "CloseToasterOvenDoor"
+
+            def reset(self, *, seed=None, options=None):
+                return {}, {"episode_seed": seed}
+
+        names = ["oven_shell", "door", "handle", "knob", "finger"]
+        model = NS(dof_damping=np.ones(2), dof_frictionloss=np.zeros(2),
+                   geom_friction=np.ones((5, 3)), geom_rgba=np.ones((5, 4)),
+                   nmat=0, nlight=0, joint_name2id=["knob", "hinge"].index,
+                   jnt_bodyid=[4, 2], jnt_dofadr=[0, 1],
+                   body_parentid=[0, 0, 1, 2, 1, 0], geom_bodyid=[1, 2, 3, 4, 5],
+                   geom_name2id=names.index)
+        kitchen = NS(sim=NS(model=model, forward=lambda: None),
+                     toaster_oven=NS(_joint_names={"door": "hinge"}, contact_geoms=names[:4]),
+                     robots=[NS(gripper={"right": NS(contact_geoms=["finger"])})])
+        env = Env()
+        env._env = NS(env=kitchen)
+        wrapped = PerturbationWrapper(env, PRESETS["phys_random_train"])
+        for offset in range(2):
+            _, info = wrapped.reset(seed=1011)
+            params = info["perturbation"]
+            expected = np.random.default_rng(1011 + offset)
+            damping, loss, friction = expected.uniform(.8, 1.8), expected.uniform(0, .35), expected.uniform(.7, 1.4)
+            self.assertEqual(params["physics_seed"], 1011 + offset)
+            np.testing.assert_allclose(model.dof_damping, [1, damping])
+            np.testing.assert_allclose(model.dof_frictionloss, [0, loss])
+            np.testing.assert_allclose(model.geom_friction[:, 0], [1, friction, friction, 1, friction])
+            np.testing.assert_array_equal(model.geom_friction[:, 1:], np.ones((5, 2)))
+
+
 if __name__ == "__main__":
     unittest.main()

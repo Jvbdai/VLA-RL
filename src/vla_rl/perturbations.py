@@ -83,7 +83,8 @@ class PerturbationWrapper(gym.Wrapper):
         super().__init__(env)
         self.perturbation_spec = perturbation_spec
         self._baseline = None
-        self._model_id = None
+        self._baseline_model = None
+        self._toaster = getattr(env.unwrapped, "task", None) == "CloseToasterOvenDoor"
         self._episode_count = 0
         self.last_applied = {}
 
@@ -93,7 +94,7 @@ class PerturbationWrapper(gym.Wrapper):
 
     def _snapshot_baseline(self, sim):
         model = sim.model
-        self._model_id = id(model)
+        self._baseline_model = model
         self._baseline = {
             "dof_damping": model.dof_damping.copy(),
             "dof_frictionloss": model.dof_frictionloss.copy(),
@@ -107,7 +108,7 @@ class PerturbationWrapper(gym.Wrapper):
 
     def _restore_baseline(self, sim):
         model = sim.model
-        if self._baseline is None or self._model_id != id(model):
+        if self._baseline is None or self._baseline_model is not model:
             self._snapshot_baseline(sim)
             return
         model.dof_damping[:] = self._baseline["dof_damping"]
@@ -123,6 +124,12 @@ class PerturbationWrapper(gym.Wrapper):
 
     def _fixture_dof_indices(self, kitchen):
         sim = kitchen.sim
+        if self._toaster:
+            door = kitchen.toaster_oven._joint_names["door"]
+            joint = sim.model.joint_name2id(door)
+            if joint < 0:
+                raise ValueError(f"Missing toaster door joint: {door}")
+            return [int(sim.model.jnt_dofadr[joint])]
         joint_names = []
         fxtr = getattr(kitchen, "fxtr", None)
         if fxtr is not None:
@@ -141,6 +148,26 @@ class PerturbationWrapper(gym.Wrapper):
     def _contact_geom_indices(self, kitchen):
         # Only the manipulated fixture and robot gripper; never floors, wheels,
         # unrelated fixtures, or all scene contacts.
+        if getattr(self, "_toaster", False):
+            fixture = kitchen.toaster_oven
+            model = kitchen.sim.model
+            joint = model.joint_name2id(fixture._joint_names["door"])
+            if joint < 0:
+                raise ValueError("Missing toaster door joint")
+            door_body = int(model.jnt_bodyid[joint])
+            door_geoms = []
+            for name in fixture.contact_geoms:
+                idx = model.geom_name2id(name)
+                body = int(model.geom_bodyid[idx])
+                while body and body != door_body:
+                    body = int(model.body_parentid[body])
+                if body == door_body:
+                    door_geoms.append(int(idx))
+            fingers = [int(model.geom_name2id(name)) for robot in kitchen.robots
+                       for gripper in robot.gripper.values() for name in gripper.contact_geoms]
+            if not door_geoms or not fingers:
+                raise ValueError("Toaster friction shift requires door and gripper contact geoms")
+            return sorted(set(door_geoms + fingers))
         fixture = getattr(kitchen, "fxtr", None)
         if fixture is None:
             raise ValueError("Contact perturbation requires an explicit task fixture")
@@ -218,6 +245,9 @@ class PerturbationWrapper(gym.Wrapper):
             "preset": spec.name,
             "hinge_dofs": dof_ids,
             "contact_geom_ids": geom_ids,
+            "baseline_damping": self._baseline["dof_damping"][dof_ids].tolist(),
+            "baseline_frictionloss": self._baseline["dof_frictionloss"][dof_ids].tolist(),
+            "baseline_contact_friction": self._baseline["geom_friction"][geom_ids].tolist(),
             "actual_damping": model.dof_damping[dof_ids].tolist(),
             "actual_frictionloss": model.dof_frictionloss[dof_ids].tolist(),
             "actual_contact_friction": model.geom_friction[geom_ids].tolist(),
