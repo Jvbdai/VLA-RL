@@ -72,6 +72,13 @@ def main():
         action="store_true",
         help="Use gamma*Phi(s')-Phi(s) clipped to [-1, 1] in paper_staged mode (safe with early termination)",
     )
+    parser.add_argument(
+        "--loading-reward",
+        choices=("proxy", "staged"),
+        default="proxy",
+        help="LoadDishwasher training reward: original loading_error progress, or staged "
+        "(no lift penalty + potential-based reach/grasp/lift shaping); evaluation metrics are unchanged",
+    )
     parser.add_argument("--action-weight", type=float, default=0.001, help="L2 penalty weight on normalized actor output in [-1, 1] (auto-scaled 1/15 in paper_staged)")
     parser.add_argument("--reach-weight", type=float, default=0.0, help="Potential-based hand-to-door approach shaping (CloseFridge)")
     parser.add_argument("--behind-weight", type=float, default=0.0, help="Wrap-around behind-door shaping (CloseFridge)")
@@ -84,7 +91,7 @@ def main():
     parser.add_argument("--train-seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
     parser.add_argument(
         "--observation-mode",
-        choices=["proprio", "fridge_ground_truth", "fridge_object_centric", "task_ground_truth"],
+        choices=["proprio", "fridge_ground_truth", "fridge_object_centric", "dishwasher_object_centric", "rack_object_centric", "task_ground_truth"],
         default=None,
     )
     parser.add_argument("--init-model", type=Path, help="Optional pretrained oc_td3.zip to fine-tune from")
@@ -111,11 +118,15 @@ def main():
                         help="Asset distribution: loading and scrubbing default to objaverse; other tasks to lightwheel")
     args = parser.parse_args()
     args.obj_registries = args.obj_registries or (["objaverse"] if args.task in ("LoadDishwasher", "ScrubCuttingBoard") else ["lightwheel"])
-    from vla_rl.task_interfaces import TASK_HORIZONS, task_observation, task_diagnostics
+    from vla_rl.task_interfaces import OBJECT_CENTRIC_MODES, PERTURBABLE_TASKS, TASK_HORIZONS, task_observation, task_diagnostics
 
     args.horizon = args.horizon if args.horizon is not None else TASK_HORIZONS.get(args.task, 900)
-    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard") and args.perturbation != "nominal":
+    # Dishwasher physics targets are validated (PERTURBABLE_TASKS); other new tasks stay nominal-only.
+    if (args.task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard") and args.task not in PERTURBABLE_TASKS
+            and args.perturbation != "nominal"):
         parser.error("New task physics must be validated separately; only nominal is currently supported")
+    if args.loading_reward != "proxy" and args.task != "LoadDishwasher":
+        parser.error("--loading-reward staged is LoadDishwasher-only")
     if args.reward_mode == "paper_staged" and args.task != "CloseFridge":
         parser.error("--reward-mode paper_staged currently supports CloseFridge only")
     if args.observation_mode is None:
@@ -157,8 +168,10 @@ def main():
         parser.error("oc-actor-lr, oc-critic-lr, oc-n-step, and oc-policy-delay must be positive")
     if not 0 <= args.max_door_weight <= 1 or not 0 < args.closure_power <= 1:
         parser.error("max-door-weight must be in [0, 1] and closure-power in (0, 1]")
-    if args.observation_mode in ("fridge_ground_truth", "fridge_object_centric") and args.task not in ("CloseFridge", "OpenFridge"):
+    if args.observation_mode == "fridge_ground_truth" and args.task not in ("CloseFridge", "OpenFridge"):
         parser.error("Fridge observations require a fridge task; use --observation-mode proprio otherwise")
+    if args.observation_mode in OBJECT_CENTRIC_MODES and args.task not in OBJECT_CENTRIC_MODES[args.observation_mode]:
+        parser.error(f"{args.observation_mode} requires one of {OBJECT_CENTRIC_MODES[args.observation_mode]}")
     if args.mode == "reward-check" and args.task != "CloseFridge":
         parser.error("reward-check currently validates CloseFridge only")
     if not 0 < args.gamma < 1 or args.batch_size < 1:
@@ -318,7 +331,6 @@ def main():
             from huggingface_hub import snapshot_download
             from vla_rl.object_centric_td3 import (
                 ClippedGaussianActionNoise,
-                ObjectCentricFridgeObservation,
                 ObjectCentricResidualTD3,
                 StagedCloseFridgeReward,
             )
@@ -335,8 +347,10 @@ def main():
             )
             base = FrozenSmolVLA(checkpoint, env, instruction=args.instruction or args.task)
 
-            if args.observation_mode == "fridge_object_centric":
-                object_obs = ObjectCentricFridgeObservation(
+            if args.observation_mode in OBJECT_CENTRIC_MODES:
+                object_obs = task_observation(
+                    args.task,
+                    args.observation_mode,
                     augment=(args.mode == "train"),
                     sigma_p_max=args.pose_sigma_p,
                     sigma_q_max=args.pose_sigma_q,
@@ -368,6 +382,7 @@ def main():
                     gamma=args.gamma,
                     max_door_weight=args.max_door_weight,
                     closure_power=args.closure_power,
+                    loading_reward=args.loading_reward,
                 )
 
             wrapped = ResidualEnv(
@@ -377,7 +392,7 @@ def main():
                 scale=args.scale,
                 horizon=args.horizon,
                 object_observation=object_obs,
-                diagnostics=task_diagnostics(args.task),
+                diagnostics=task_diagnostics(args.task, args.observation_mode),
                 terminate_on_success=args.terminate_on_success,
             )
             (args.output / "run_config.json").write_text(
@@ -608,6 +623,7 @@ def main():
                     "pose_sigma_q": args.pose_sigma_q,
                     "pose_dropout": args.pose_dropout,
                     "reward_mode": args.reward_mode,
+                    "loading_reward": args.loading_reward,
                     "staged_potential_based": args.staged_potential_based,
                     "action_weight": args.action_weight,
                     "effective_action_weight": args.effective_action_weight,

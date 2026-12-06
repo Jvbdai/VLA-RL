@@ -1,12 +1,16 @@
-"""Object-Centric Residual RL (Kim et al., 2026) adapted for RoboCasa CloseFridge.
+"""Object-Centric Residual RL (Kim et al., 2026) adapted for RoboCasa CloseFridge and LoadDishwasher.
 
 Implements:
 - PoseFaultInjector: deterministic per-episode 6-DoF pose corruption with
   error-calibrated, silent (Appendix A.11 overconfident failure), or noisy
   confidence reporting for evaluating Algorithm 2 confidence gating.
-- ObjectCentricFridgeObservation: 6-DoF door pose [p_obj(3), q_obj(4)] per door
-  (2 slots = 14 dims) with hierarchical uniform pose noise + stochastic dropout
-  (Algorithm 1, Eq. 4-5) and confidence-gated dropout (Algorithm 2, lines 7-9).
+- ObjectCentricPoseObservation: shared 6-DoF [p_rel(3), q_rel_wxyz(4)] slot observation
+  with hierarchical uniform pose noise + stochastic dropout (Algorithm 1, Eq. 4-5)
+  and confidence-gated dropout (Algorithm 2, lines 7-9).
+- ObjectCentricFridgeObservation: fridge doors (2 slots = 14 dims).
+- ObjectCentricDishwasherObservation: LoadDishwasher cup, bowl, top rack, door
+  (4 slots = 28 dims).
+- ObjectCentricRackObservation: SlideDishwasherRack top rack, door (2 slots = 14 dims).
 - ClippedGaussianActionNoise: Algorithm 1 line 11 exploration noise.
 - NStepReplayBuffer: n-step TD returns (Table 5: n=3) with timeout bootstrapping.
 - ObjectCentricResidualTD3: SB3 TD3 subclass with 512/1024 MLPs, separate actor/critic
@@ -319,13 +323,32 @@ class PoseFaultInjector:
         return out, conf
 
 
-# ---------------------------------------------------------------------------
-# Object-Centric 6-DoF Fridge Observation (Alg. 1 POSEAUGMENT + Alg. 2 Gate)
-# ---------------------------------------------------------------------------
-class ObjectCentricFridgeObservation:
-    """6-DoF door pose observation for CloseFridge/OpenFridge (2 slots x 7 = 14 dims).
+def _hand_frame(kitchen) -> tuple[np.ndarray, np.ndarray]:
+    sim = kitchen.sim
+    site = kitchen.robots[0].eef_site_id["right"]
+    hand_pos = np.asarray(sim.data.site_xpos[site], dtype=np.float64)
+    hand_rot = np.asarray(sim.data.site_xmat[site], dtype=np.float64).reshape(3, 3)
+    return hand_pos, hand_rot
 
-    Each door slot is [p_rel(3), q_rel_wxyz(4)] expressed in the right-hand frame
+
+def _hand_relative_slot(kitchen, body: int, hand_pos: np.ndarray, hand_rot: np.ndarray) -> np.ndarray:
+    """[p_rel(3), q_rel_wxyz(4)] of a MuJoCo body expressed in the right-hand frame."""
+    sim = kitchen.sim
+    body_pos = np.asarray(sim.data.body_xpos[body], dtype=np.float64)
+    body_rot = np.asarray(sim.data.body_xmat[body], dtype=np.float64).reshape(3, 3)
+    slot = np.zeros(7, dtype=np.float32)
+    slot[:3] = (hand_rot.T @ (body_pos - hand_pos)).astype(np.float32)
+    slot[3:] = rotmat_to_quat_wxyz(hand_rot.T @ body_rot)
+    return slot
+
+
+# ---------------------------------------------------------------------------
+# Object-Centric 6-DoF Pose Observation (Alg. 1 POSEAUGMENT + Alg. 2 Gate)
+# ---------------------------------------------------------------------------
+class ObjectCentricPoseObservation:
+    """Shared 6-DoF slot observation (n_slots x 7 dims); subclasses supply raw poses.
+
+    Each slot is [p_rel(3), q_rel_wxyz(4)] expressed in the right-hand frame
     (strictly pose-only without privileged joint velocity). Missing slots are zero.
 
     - Training (augment=True): applies hierarchical uniform position/orientation noise
@@ -334,8 +357,9 @@ class ObjectCentricFridgeObservation:
       confidence-gated dropout (Algorithm 2, lines 7-9: if c_t < tau_c, zero pose).
     """
 
-    size = 14
-    schema = "fridge_object_centric_6dof_v1"
+    n_slots = 0
+    size = 0
+    schema = ""
 
     def __init__(
         self,
@@ -383,36 +407,17 @@ class ObjectCentricFridgeObservation:
         if self.pose_fault_injector is not None and hasattr(self.pose_fault_injector, "reset"):
             self.pose_fault_injector.reset(seed=seed)
 
-    def _raw_door_poses(self, env) -> np.ndarray:
-        kitchen = env.unwrapped._env.env
-        names = sorted(kitchen.fxtr._fridge_door_joint_names)
-        if not 1 <= len(names) <= 2:
-            raise ValueError(f"Expected one or two fridge doors, found {names}")
-        sim = kitchen.sim
-        site = kitchen.robots[0].eef_site_id["right"]
-        hand_pos = np.asarray(sim.data.site_xpos[site], dtype=np.float64)
-        hand_rot = np.asarray(sim.data.site_xmat[site], dtype=np.float64).reshape(3, 3)
-
-        result = np.zeros((2, 7), dtype=np.float32)
-        for i, name in enumerate(names):
-            joint = sim.model.joint_name2id(name)
-            body = sim.model.jnt_bodyid[joint]
-            body_pos = np.asarray(sim.data.body_xpos[body], dtype=np.float64)
-            body_rot = np.asarray(sim.data.body_xmat[body], dtype=np.float64).reshape(3, 3)
-            rel_pos = (hand_rot.T @ (body_pos - hand_pos)).astype(np.float32)
-            rel_quat = rotmat_to_quat_wxyz(hand_rot.T @ body_rot)
-            result[i, :3] = rel_pos
-            result[i, 3:] = rel_quat
-        return result
+    def _raw_poses(self, env) -> np.ndarray:
+        raise NotImplementedError
 
     def _augment_poses(self, poses: np.ndarray) -> np.ndarray:
         if self.dropout_prob > 0.0 and self.rng.random() < self.dropout_prob:
             self.last_dropped = True
-            return np.zeros((2, 7), dtype=np.float32)
+            return np.zeros((self.n_slots, 7), dtype=np.float32)
 
         self.last_dropped = False
         out = poses.copy()
-        for i in range(2):
+        for i in range(self.n_slots):
             if float(np.linalg.norm(out[i, 3:])) < 0.5:
                 continue
             if self.sigma_p_max > 0.0:
@@ -424,7 +429,9 @@ class ObjectCentricFridgeObservation:
         return out
 
     def __call__(self, env) -> np.ndarray:
-        poses = self._raw_door_poses(env)
+        poses = self._raw_poses(env)
+        if poses.shape != (self.n_slots, 7):
+            raise ValueError(f"Expected ({self.n_slots}, 7) object poses, got {poses.shape}")
 
         if self.augment:
             poses = self._augment_poses(poses)
@@ -455,8 +462,105 @@ class ObjectCentricFridgeObservation:
 
         flat = poses.ravel().astype(np.float32)
         if not np.isfinite(flat).all():
-            raise ValueError("Nonfinite object-centric fridge observations")
+            raise ValueError(f"Nonfinite object-centric observations ({self.schema})")
         return flat
+
+
+class ObjectCentricFridgeObservation(ObjectCentricPoseObservation):
+    """6-DoF door pose observation for CloseFridge/OpenFridge (2 slots x 7 = 14 dims)."""
+
+    n_slots = 2
+    size = 14
+    schema = "fridge_object_centric_6dof_v1"
+
+    def _raw_poses(self, env) -> np.ndarray:
+        return self._raw_door_poses(env)
+
+    def _raw_door_poses(self, env) -> np.ndarray:
+        kitchen = env.unwrapped._env.env
+        names = sorted(kitchen.fxtr._fridge_door_joint_names)
+        if not 1 <= len(names) <= 2:
+            raise ValueError(f"Expected one or two fridge doors, found {names}")
+        sim = kitchen.sim
+        site = kitchen.robots[0].eef_site_id["right"]
+        hand_pos = np.asarray(sim.data.site_xpos[site], dtype=np.float64)
+        hand_rot = np.asarray(sim.data.site_xmat[site], dtype=np.float64).reshape(3, 3)
+
+        result = np.zeros((2, 7), dtype=np.float32)
+        for i, name in enumerate(names):
+            joint = sim.model.joint_name2id(name)
+            body = sim.model.jnt_bodyid[joint]
+            body_pos = np.asarray(sim.data.body_xpos[body], dtype=np.float64)
+            body_rot = np.asarray(sim.data.body_xmat[body], dtype=np.float64).reshape(3, 3)
+            rel_pos = (hand_rot.T @ (body_pos - hand_pos)).astype(np.float32)
+            rel_quat = rotmat_to_quat_wxyz(hand_rot.T @ body_rot)
+            result[i, :3] = rel_pos
+            result[i, 3:] = rel_quat
+        return result
+
+
+class ObjectCentricDishwasherObservation(ObjectCentricPoseObservation):
+    """6-DoF observation for LoadDishwasher (4 slots x 7 = 28 dims).
+
+    Slots, in fixed order: cup (dish0), bowl (dish1), top-rack body, door body.
+    All four are always present, so no slot is zero-padded on clean observations.
+    Pose-only like the fridge interface: no joint velocities or contact flags.
+    """
+
+    n_slots = 4
+    size = 28
+    schema = "dishwasher_object_centric_6dof_v1"
+    OBJECTS = ("dish0", "dish1")
+    FIXTURE_JOINTS = ("rack", "door")
+
+    def _raw_poses(self, env) -> np.ndarray:
+        kitchen = env.unwrapped._env.env
+        hand_pos, hand_rot = _hand_frame(kitchen)
+        bodies = [kitchen.obj_body_id[name] for name in self.OBJECTS]
+        joint_names = kitchen.dishwasher._joint_names
+        for key in self.FIXTURE_JOINTS:
+            joint = kitchen.sim.model.joint_name2id(joint_names[key])
+            bodies.append(kitchen.sim.model.jnt_bodyid[joint])
+        return np.stack([_hand_relative_slot(kitchen, b, hand_pos, hand_rot) for b in bodies])
+
+
+class ObjectCentricRackObservation(ObjectCentricPoseObservation):
+    """6-DoF observation for SlideDishwasherRack (2 slots x 7 = 14 dims, the fridge's size).
+
+    Slots, in fixed order: top-rack body, door body (the same fixture bodies as the
+    LoadDishwasher interface). Pose-only like the fridge interface, so the push
+    direction is not observed: studies restrict seeds to one native direction.
+    """
+
+    n_slots = 2
+    size = 14
+    schema = "rack_object_centric_6dof_v1"
+    FIXTURE_JOINTS = ("rack", "door")
+
+    def _raw_poses(self, env) -> np.ndarray:
+        kitchen = env.unwrapped._env.env
+        hand_pos, hand_rot = _hand_frame(kitchen)
+        joint_names = kitchen.dishwasher._joint_names
+        bodies = [kitchen.sim.model.jnt_bodyid[kitchen.sim.model.joint_name2id(joint_names[key])]
+                  for key in self.FIXTURE_JOINTS]
+        return np.stack([_hand_relative_slot(kitchen, b, hand_pos, hand_rot) for b in bodies])
+
+
+OBJECT_CENTRIC_OBSERVATIONS = {
+    "fridge_object_centric": (ObjectCentricFridgeObservation, ("CloseFridge", "OpenFridge")),
+    "dishwasher_object_centric": (ObjectCentricDishwasherObservation, ("LoadDishwasher",)),
+    "rack_object_centric": (ObjectCentricRackObservation, ("SlideDishwasherRack",)),
+}
+
+
+def make_object_centric_observation(mode: str, task: str, **kwargs) -> ObjectCentricPoseObservation:
+    """Construct the object-centric observation for `mode`, checking task compatibility."""
+    if mode not in OBJECT_CENTRIC_OBSERVATIONS:
+        raise ValueError(f"Unknown object-centric mode {mode!r}")
+    cls, tasks = OBJECT_CENTRIC_OBSERVATIONS[mode]
+    if task not in tasks:
+        raise ValueError(f"{mode} requires one of {tasks}, got {task}")
+    return cls(**kwargs)
 
 
 # ---------------------------------------------------------------------------

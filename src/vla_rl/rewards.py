@@ -550,13 +550,16 @@ def make_reward(
     gamma: float = 0.99,
     max_door_weight: float = 0.0,
     closure_power: float = 1.0,
+    loading_reward: str = "proxy",
 ):
     if task == "CloseToasterOvenDoor":
         from vla_rl.task_interfaces import ToasterDoorReward
         return ToasterDoorReward(action_weight)
     if task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard"):
         from vla_rl.task_interfaces import TaskProgressReward
-        return TaskProgressReward(task, action_weight)
+        return TaskProgressReward(task, action_weight, loading_reward=loading_reward, gamma=gamma)
+    if loading_reward != "proxy":
+        raise ValueError("loading_reward applies to LoadDishwasher only")
     if task not in REWARD_BY_TASK:
         raise ValueError(f"Unsupported task {task!r}; expected one of {sorted(REWARD_BY_TASK)}")
     if task == "CloseFridge":

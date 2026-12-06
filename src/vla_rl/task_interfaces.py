@@ -4,6 +4,13 @@ Success is always provided by the simulator, never inferred from these errors.
 """
 import numpy as np
 
+# Kim et al. object-centric 6-DoF observation modes (opt-in) and the tasks they support.
+OBJECT_CENTRIC_MODES = {"fridge_object_centric": ("CloseFridge", "OpenFridge"),
+                        "dishwasher_object_centric": ("LoadDishwasher",),
+                        "rack_object_centric": ("SlideDishwasherRack",)}
+# Dishwasher tasks whose physical perturbation targets were validated (door hinge + rack slide;
+# dishwasher, dish and gripper geoms), so eval_study/train_residual accept non-nominal presets.
+PERTURBABLE_TASKS = ("CloseFridge", "OpenFridge", "LoadDishwasher", "SlideDishwasherRack")
 TASK_HORIZONS = {
     "CloseToasterOvenDoor": 450,
     "LoadDishwasher": 1800,
@@ -11,6 +18,13 @@ TASK_HORIZONS = {
     "SlideDishwasherRack": 450,
     "ScrubCuttingBoard": 1000,
 }
+# LoadDishwasher training-reward variants: "proxy" is the original loading_error progress;
+# "staged" (opt-in) fixes its lift penalty and adds potential-based pick-and-place stage shaping.
+LOADING_REWARDS = ("proxy", "staged")
+# robosuite PickPlace staged-reward multipliers (reach, grasp, lift); a loaded dish keeps the lift value.
+STAGE_REACH, STAGE_GRASP, STAGE_LIFT = 0.1, 0.35, 0.5
+LIFT_CLEARANCE_M = 0.02
+DISHES = ("dish0", "dish1")
 
 
 def kitchen_of(env):
@@ -251,6 +265,21 @@ class ScrubbingObservation:
         return values
 
 
+def rack_body_pos(kitchen):
+    joint = kitchen.sim.model.joint_name2id(kitchen.dishwasher._joint_names["rack"])
+    return np.asarray(kitchen.sim.data.body_xpos[kitchen.sim.model.jnt_bodyid[joint]], dtype=np.float64)
+
+
+def dish_pos(kitchen, name):
+    return np.asarray(kitchen.sim.data.body_xpos[kitchen.obj_body_id[name]], dtype=np.float64)
+
+
+def dish_grasped(kitchen, name):
+    """RoboCasa's native grasp test: gripper-object contact with both fingers closed."""
+    from robocasa.utils.object_utils import check_obj_grasped
+    return bool(check_obj_grasped(kitchen, name))
+
+
 def loading_state(kitchen):
     """Native contact flags plus a distance proxy; never replaces native success."""
     names = kitchen.dishwasher._joint_names
@@ -312,14 +341,41 @@ class LoadingObservation:
 
 
 class TaskProgressReward:
-    def __init__(self, task, action_weight=0.05):
+    """Progress reward 5 * (previous_error - error) + 10 * first success - residual cost.
+
+    LoadDishwasher ``loading_reward="staged"`` (opt-in; ``"proxy"``, the default, is the original):
+    - The training error measures an unloaded dish's distance to the rack origin with
+      its height capped at its resting height, so lifting a dish off the counter (the rack
+      sits ~0.5 m below it) is no longer penalized; lowering it into the rack still pays.
+    - Plus potential-based shaping 5 * (gamma * Phi(s') - Phi(s)) (Ng et al. 1999, policy
+      invariant) with Phi = mean over dishes of a robosuite PickPlace-style stage value:
+      0.1 * (1 - tanh(10 * hand-dish distance)), 0.35 once grasped, 0.5 once grasped and
+      lifted 2 cm, and 0.5 once the dish touches the rack (so loading is never a drop).
+    The reported ``task_error`` stays the native ``loading_error`` so evaluations remain
+    comparable across reward variants; the staged training error is ``train_error``.
+    """
+
+    def __init__(self, task, action_weight=0.05, loading_reward="proxy", gamma=0.99):
         if task not in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard"):
             raise ValueError(f"Unsupported progress task: {task}")
         if action_weight < 0:
             raise ValueError("action_weight must be nonnegative")
+        if loading_reward not in LOADING_REWARDS:
+            raise ValueError(f"loading_reward must be one of {LOADING_REWARDS}")
+        if loading_reward != "proxy" and task != "LoadDishwasher":
+            raise ValueError("Staged loading reward is LoadDishwasher-only")
+        if not 0.0 < gamma <= 1.0:
+            raise ValueError("gamma must be in (0, 1]")
         self.task, self.action_weight = task, float(action_weight)
+        self.loading_reward, self.gamma = loading_reward, float(gamma)
         self.previous = None
+        self.previous_potential = 0.0
+        self.rest_z = None
         self.bonus_paid = False
+
+    @property
+    def staged(self):
+        return self.loading_reward == "staged"
 
     def state(self, env):
         kitchen = kitchen_of(env)
@@ -336,29 +392,89 @@ class TaskProgressReward:
             raise ValueError("Nonfinite task error")
         return state, error
 
+    def staged_error(self, kitchen, state):
+        rack = rack_body_pos(kitchen)
+        per_dish = []
+        for name in DISHES:
+            if state["dish_rack_contacts"][name]:
+                per_dish.append(0.0)
+                continue
+            p = dish_pos(kitchen, name)
+            offset = np.array([p[0] - rack[0], p[1] - rack[1], min(p[2], self.rest_z[name]) - rack[2]])
+            per_dish.append(float(np.linalg.norm(offset)) + 0.25)
+        error = float(np.mean(per_dish) + 0.25 * state["dishwasher_door_openness"])
+        if not np.isfinite(error):
+            raise ValueError("Nonfinite staged loading error")
+        return error
+
+    def stage_values(self, kitchen, state):
+        hand = np.asarray(hand_frame(kitchen)[0], dtype=np.float64)
+        values = {}
+        for name in DISHES:
+            if state["dish_rack_contacts"][name]:
+                values[name] = STAGE_LIFT
+            elif dish_grasped(kitchen, name):
+                lifted = dish_pos(kitchen, name)[2] > self.rest_z[name] + LIFT_CLEARANCE_M
+                values[name] = STAGE_LIFT if lifted else STAGE_GRASP
+            else:
+                distance = float(np.linalg.norm(dish_pos(kitchen, name) - hand))
+                values[name] = STAGE_REACH * (1.0 - np.tanh(10.0 * distance))
+        return values
+
+    def stage_potential(self, kitchen, state):
+        potential = float(np.mean(list(self.stage_values(kitchen, state).values())))
+        if not np.isfinite(potential):
+            raise ValueError("Nonfinite stage potential")
+        return potential
+
     def reset(self, env):
         self.bonus_paid = False
-        _, self.previous = self.state(env)
+        state, self.previous = self.state(env)
+        if self.staged:
+            kitchen = kitchen_of(env)
+            self.rest_z = {name: float(dish_pos(kitchen, name)[2]) for name in DISHES}
+            self.previous = self.staged_error(kitchen, state)
+            self.previous_potential = self.stage_potential(kitchen, state)
 
     def step(self, env, success, correction):
         state, error = self.state(env)
         pay_bonus = bool(success) and not self.bonus_paid
         if pay_bonus:
             self.bonus_paid = True
+        if not self.staged:
+            terms = dict(
+                state,
+                task_error=error,
+                progress=5.0 * (self.previous - error),
+                success_bonus=10.0 * pay_bonus,
+                residual_cost=-self.action_weight * float(np.square(correction).sum()),
+            )
+            self.previous = error
+            return float(sum(terms[k] for k in ("progress", "success_bonus", "residual_cost"))), terms
+        kitchen = kitchen_of(env)
+        train_error = self.staged_error(kitchen, state)
+        potential = self.stage_potential(kitchen, state)
         terms = dict(
             state,
             task_error=error,
-            progress=5.0 * (self.previous - error),
+            train_error=train_error,
+            stage_potential=potential,
+            stage_progress=5.0 * (self.gamma * potential - self.previous_potential),
+            progress=5.0 * (self.previous - train_error),
             success_bonus=10.0 * pay_bonus,
             residual_cost=-self.action_weight * float(np.square(correction).sum()),
         )
-        self.previous = error
-        return float(sum(terms[k] for k in ("progress", "success_bonus", "residual_cost"))), terms
+        self.previous_potential = potential
+        self.previous = train_error
+        return float(sum(terms[k] for k in ("progress", "success_bonus", "residual_cost", "stage_progress"))), terms
 
 
 def task_observation(task, mode, **kwargs):
     if mode == "proprio":
         return None
+    if mode in ("dishwasher_object_centric", "rack_object_centric"):
+        from vla_rl.object_centric_td3 import make_object_centric_observation
+        return make_object_centric_observation(mode, task, **kwargs)
     if mode == "fridge_object_centric":
         if task not in ("CloseFridge", "OpenFridge"):
             raise ValueError("fridge_object_centric requires CloseFridge or OpenFridge")
@@ -377,9 +493,22 @@ def task_observation(task, mode, **kwargs):
     }[task]()
 
 
-def task_diagnostics(task):
-    if task == "LoadDishwasher":
+def task_diagnostics(task, observation_mode=None):
+    if task == "LoadDishwasher" and observation_mode != "dishwasher_object_centric":
         return lambda env: loading_state(kitchen_of(env))
+    if task == "LoadDishwasher":
+        # dishwasher_object_centric runs (opt-in) also record gripper contacts with the dishwasher and dishes.
+        def loading(env):
+            k = kitchen_of(env)
+            grippers = [g for r in k.robots for g in r.gripper.values()]
+            dish_contact = {n: any(k.check_contact(g, k.objects[n]) for g in grippers) for n in ("dish0", "dish1")}
+            # gripper_fixture_contact drives EpisodeDiagnostics contact-loss counts;
+            # for loading it means touching the dishwasher or either dish.
+            fixture_contact = any(k.check_contact(g, k.dishwasher) for g in grippers)
+            return dict(loading_state(k), gripper_dishwasher_contact=fixture_contact,
+                        gripper_dish_contact=dish_contact,
+                        gripper_fixture_contact=fixture_contact or any(dish_contact.values()))
+        return loading
     if task == "ScrubCuttingBoard":
         return lambda env: scrubbing_state(kitchen_of(env))
     if task == "CloseFridge":

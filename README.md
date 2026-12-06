@@ -46,6 +46,29 @@ loading policy. Loading physics randomization remains disabled pending validatio
 
 For the rack push-in run, see the [team setup guide](docs/team-environments.md).
 
+## Shlok's studies: dishwasher, rack and SmolVLA noise
+
+These studies are separate from the team's studies in this README and do not change them.
+
+- **Code:** they add new files and opt-in options only. Team defaults are unchanged.
+  - `dishwasher_object_centric` and `rack_object_centric` observation modes.
+  - `--loading-reward staged`.
+  - An optional noise argument for frozen SmolVLA (`src/vla_rl/noise_steering.py`,
+    `scripts/train_steering.py`, `scripts/eval_steering.py`).
+- **Method:** each write-up states its plan before its results.
+
+| Study | Result | Write-up |
+| --- | --- | --- |
+| LoadDishwasher residual TD3 (network, algorithm and hyperparameters matched to the fridge study) | No improvement over frozen SmolVLA. On 15 held-out scenes: frozen 1/15, nominal residual 2/15, physics-randomized residual 1/15 (all paired p = 1.0). The bottleneck is SmolVLA's dish grasping. | [dishwasher-loading-study.md](docs/dishwasher-loading-study.md) |
+| SlideDishwasherRack pull-out residual TD3 (same setup) | No improvement. On 15 held-out scenes: frozen 5/15, nominal residual 2/15, physics-randomized residual 4/15. | [rack-push.md](docs/rack-push.md) |
+| Noise steering on the rack (TD3 choosing SmolVLA's flow-matching noise) | No improvement: 2/15 vs frozen 5/15. Frozen SmolVLA's 5/15 came from a lucky noise seed; over noise seeds 0–7 it averaged 17%. | [noise-steering.md](docs/noise-steering.md) |
+| One fixed noise chosen by search, rack (pre-registered) | The selected noise solved 12/30 fresh scenes vs 9.0 expected from random noise (p = 0.13, not significant). Noise quality is real: four random fixed noises solved 13%–50% of the same 30 scenes (p = 0.002). | [noise-search.md](docs/noise-search.md) |
+
+**Main finding:** the fixed noise sequence that frozen SmolVLA samples is a large factor in its
+success, and it holds across scenes. Four random noise sequences solved 13% to 50% of the same 30
+rack scenes (p = 0.002), a spread as large as any residual effect measured here. Comparisons of
+policies built on SmolVLA should therefore average over several noise seeds.
+
 ## What runs today
 
 - **Pretrained policy:** `lerobot/smolvla_robocasa`, kept frozen during TD3 training.

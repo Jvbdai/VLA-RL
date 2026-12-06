@@ -120,7 +120,7 @@ def main():
     parser.add_argument("--scale", type=float, default=None)
     parser.add_argument(
         "--observation-mode",
-        choices=["proprio", "fridge_ground_truth", "fridge_object_centric", "task_ground_truth"],
+        choices=["proprio", "fridge_ground_truth", "fridge_object_centric", "dishwasher_object_centric", "rack_object_centric", "task_ground_truth"],
         default=None,
     )
     parser.add_argument("--save-video", action="store_true", help="Save 3-camera rollout videos")
@@ -130,7 +130,13 @@ def main():
     args = parser.parse_args()
 
     from vla_rl.perturbations import PerturbationSpec
-    from vla_rl.task_interfaces import TASK_HORIZONS, task_diagnostics, task_observation
+    from vla_rl.task_interfaces import (
+        OBJECT_CENTRIC_MODES,
+        PERTURBABLE_TASKS,
+        TASK_HORIZONS,
+        task_diagnostics,
+        task_observation,
+    )
 
     args.horizon = args.horizon if args.horizon is not None else TASK_HORIZONS.get(args.task, 900)
     physical_overrides = {
@@ -140,14 +146,16 @@ def main():
     }
     custom_spec = None
     if physical_overrides:
-        if args.task not in ("CloseFridge", "CloseToasterOvenDoor") or args.perturbation != "nominal":
-            parser.error("Explicit physics levels require CloseFridge or CloseToasterOvenDoor and --perturbation nominal")
+        if args.task not in ("CloseFridge", "CloseToasterOvenDoor", "LoadDishwasher") or args.perturbation != "nominal":
+            parser.error("Explicit physics levels require CloseFridge, CloseToasterOvenDoor or LoadDishwasher and --perturbation nominal")
         try:
             custom_spec = PerturbationSpec(name="custom_physics", **physical_overrides)
         except ValueError as error:
             parser.error(str(error))
         args.perturbation = "custom_physics"
-    if args.task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard") and args.perturbation != "nominal":
+    # Dishwasher physics targets are validated (PERTURBABLE_TASKS); other new tasks stay nominal-only.
+    if (args.task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard") and args.task not in PERTURBABLE_TASKS
+            and args.perturbation != "nominal"):
         parser.error("New task physics must be validated separately; only nominal is currently supported")
 
     if not 0.0 <= args.pose_conf_threshold <= 1.0:
@@ -195,16 +203,19 @@ def main():
         if args.task in ("CloseFridge", "OpenFridge")
         else ("task_ground_truth" if args.task in ("SlideDishwasherRack", "LoadDishwasher", "ScrubCuttingBoard", "CloseToasterOvenDoor") else "proprio")
     )
+    is_oc = args.observation_mode in OBJECT_CENTRIC_MODES
     if args.repeats < 1 or min(args.seeds + args.policy_seeds) < 0:
         parser.error("repeats must be positive and seeds nonnegative")
     if args.horizon < 1 or args.episodes_per_seed < 1 or not 0 <= args.scale <= 1:
         parser.error("Invalid horizon, episodes, or scale")
-    if args.observation_mode in ("fridge_ground_truth", "fridge_object_centric") and args.task not in ("CloseFridge", "OpenFridge"):
+    if args.observation_mode == "fridge_ground_truth" and args.task not in ("CloseFridge", "OpenFridge"):
         parser.error("Fridge observations require a fridge task")
-    if args.method == "confidence_gate" and args.observation_mode != "fridge_object_centric":
-        parser.error("confidence_gate requires --observation-mode fridge_object_centric")
-    if args.pose_fault != "none" and args.observation_mode != "fridge_object_centric":
-        parser.error("--pose-fault requires --observation-mode fridge_object_centric")
+    if is_oc and args.task not in OBJECT_CENTRIC_MODES[args.observation_mode]:
+        parser.error(f"{args.observation_mode} requires one of {OBJECT_CENTRIC_MODES[args.observation_mode]}")
+    if args.method == "confidence_gate" and not is_oc:
+        parser.error(f"confidence_gate requires an object-centric observation mode {tuple(OBJECT_CENTRIC_MODES)}")
+    if args.pose_fault != "none" and not is_oc:
+        parser.error(f"--pose-fault requires an object-centric observation mode {tuple(OBJECT_CENTRIC_MODES)}")
 
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -224,7 +235,6 @@ def main():
     from vla_rl.diagnostics import EpisodeDiagnostics
     from vla_rl.model_identity import numeric_model_identity
     from vla_rl.object_centric_td3 import (
-        ObjectCentricFridgeObservation,
         ObjectCentricResidualTD3,
         PoseFaultInjector,
     )
@@ -269,7 +279,7 @@ def main():
         )
         vla = FrozenSmolVLA(checkpoint, env, instruction=args.instruction or args.task)
 
-        if args.observation_mode == "fridge_object_centric":
+        if is_oc:
             pose_fault_injector = (
                 PoseFaultInjector(
                     mode=args.pose_fault,
@@ -283,7 +293,9 @@ def main():
                 if args.pose_fault != "none"
                 else None
             )
-            object_obs = ObjectCentricFridgeObservation(
+            object_obs = task_observation(
+                args.task,
+                args.observation_mode,
                 augment=False,
                 use_confidence_gate=(args.method == "confidence_gate"),
                 confidence_threshold=args.pose_conf_threshold,
@@ -301,7 +313,7 @@ def main():
             scale=args.scale,
             horizon=args.horizon,
             object_observation=object_obs,
-            diagnostics=task_diagnostics(args.task),
+            diagnostics=task_diagnostics(args.task, args.observation_mode),
             terminate_on_success=args.terminate_on_success,
         )
 
@@ -360,7 +372,7 @@ def main():
                 done = False
 
                 while not done:
-                    if args.observation_mode == "fridge_object_centric":
+                    if is_oc:
                         if getattr(object_obs, "last_dropped", False):
                             pose_dropped_steps += 1
                         pose_confidences.append(float(getattr(object_obs, "last_confidence", 1.0)))
@@ -393,7 +405,6 @@ def main():
                     saved_video = _save_rollout_video(np.stack(ep_frames, axis=0), vid_file)
                     print(f"Saved video to: {saved_video}", flush=True)
 
-                is_oc = args.observation_mode == "fridge_object_centric"
                 mean_pose_conf = round(float(np.mean(pose_confidences)), 4) if is_oc and pose_confidences else None
                 mean_pos_err = round(float(np.mean(pose_pos_errors)), 4) if is_oc and pose_pos_errors else None
                 mean_rot_err = round(float(np.mean(pose_rot_errors)), 4) if is_oc and pose_rot_errors else None
@@ -416,7 +427,12 @@ def main():
                     **({"hand_acceleration_rms_m_s2": info["reward_terms"]["hand_acceleration_rms_m_s2"]}
                        if args.task == "CloseToasterOvenDoor" else {}),
                     "initial_openness": initial_openness,
-                    "final_openness": info["reward_terms"].get("door_openness"),
+                    "final_openness": info["reward_terms"].get(
+                        "door_openness",
+                        # dishwasher/rack object-centric runs (opt-in) report the dishwasher door instead
+                        info["reward_terms"].get("dishwasher_door_openness")
+                        if args.observation_mode in ("dishwasher_object_centric", "rack_object_centric") else None,
+                    ),
                     "final_task_error": info["reward_terms"].get(
                         "task_error",
                         info["reward_terms"].get(
@@ -449,7 +465,6 @@ def main():
                     flush=True,
                 )
 
-        is_oc = args.observation_mode == "fridge_object_centric"
         summary = {
             "task": args.task,
             "obj_registries": args.obj_registries,
